@@ -12,7 +12,14 @@ class Transaction:
 
 def unique_identifier():
     identifier = uuid.uuid4()
-    return identifier
+    return str(identifier)
+
+
+def find_transaction(transactions, identifier):
+    for transaction in transactions:
+        if transaction.identifier == identifier:
+            return transaction
+    return None
 
 
 def add_transaction(transactions):
@@ -32,6 +39,12 @@ def view_transaction(transactions):
     for transaction in transactions:
         print(f"{transaction.identifier}, {transaction.date}, {transaction.amount}, {transaction.category}, {transaction.description}")
     print("End")
+
+
+def delete_transaction(transactions, identifier):
+    transaction = find_transaction(transactions, identifier)
+    transactions.remove(transaction)
+    print("Done")
 
 
 def main():
@@ -56,6 +69,10 @@ def main():
 
         if action == "View transactions":
             view_transaction(transactions)
+
+        if action == "Delete transactions":
+            identifier = input("Enter transaction identifier: ")
+            delete_transaction(transactions, identifier)
 
 
 if __name__ == "__main__":
