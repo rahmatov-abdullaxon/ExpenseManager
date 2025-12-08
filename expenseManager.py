@@ -41,6 +41,19 @@ def view_transaction(transactions):
     print("End")
 
 
+def update_transaction(transactions, identifier):
+    transaction = find_transaction(transactions, identifier)
+    date = input("Enter transaction date: ")
+    transaction.date = date
+    amount = float(input("Enter amount: "))
+    transaction.amount = amount
+    category = input("Enter category: ")
+    transaction.category = category
+    description = input("Enter description: ")
+    transaction.description = description
+    print("Done")
+
+
 def delete_transaction(transactions, identifier):
     transaction = find_transaction(transactions, identifier)
     transactions.remove(transaction)
@@ -69,6 +82,10 @@ def main():
 
         if action == "View transactions":
             view_transaction(transactions)
+
+        if action == "Update transactions":
+            identifier = input("Enter transaction identifier: ")
+            update_transaction(transactions, identifier)
 
         if action == "Delete transactions":
             identifier = input("Enter transaction identifier: ")
