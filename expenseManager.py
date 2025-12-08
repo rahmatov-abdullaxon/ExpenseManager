@@ -28,6 +28,12 @@ def add_transaction(transactions):
     print("Done")
 
 
+def view_transaction(transactions):
+    for transaction in transactions:
+        print(f"{transaction.identifier}, {transaction.date}, {transaction.amount}, {transaction.category}, {transaction.description}")
+    print("End")
+
+
 def main():
 
     transactions = []
@@ -47,6 +53,9 @@ def main():
 
         if action == "Add transactions":
             add_transaction(transactions)
+
+        if action == "View transactions":
+            view_transaction(transactions)
 
 
 if __name__ == "__main__":
