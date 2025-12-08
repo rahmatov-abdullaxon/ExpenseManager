@@ -3,8 +3,14 @@ from datetime import date
 
 
 class Transaction:
-    def __init__(self, identifier, transaction_date, amount, category,
-                 description):
+    def __init__(
+            self,
+            identifier,
+            transaction_date,
+            amount,
+            category,
+            description
+    ):
         self.identifier = identifier
         self.transaction_date = transaction_date
         self.amount = amount
@@ -17,21 +23,21 @@ def unique_identifier():
     return str(identifier)
 
 
-def remove_blank():
-    return input().strip()
+def remove_blank(instruction):
+    return input(instruction).strip()
 
 
-def mandatory_input():
+def get_input(instruction):
     while True:
-        user_input = remove_blank()
+        user_input = remove_blank(instruction)
         if user_input:
             return user_input
-        print("Enter an input")
+        print("You must write something")
 
 
-def get_float():
+def get_float(instruction):
     while True:
-        user_input = remove_blank()
+        user_input = get_input(instruction)
         if user_input:
             try:
                 return float(user_input)
@@ -43,13 +49,47 @@ def convert_date(user_input):
     return date.fromisoformat(user_input)
 
 
-def get_date():
+def get_date(instruction):
     while True:
-        user_input = remove_blank()
+        user_input = get_input(instruction)
         try:
             return convert_date(user_input)
         except ValueError:
             print("Enter a valid date in the format YYYY-MM-DD")
+
+
+def add_transaction(transactions):
+
+    print("Enter details")
+    identifier = unique_identifier()
+    transaction_date = get_date("Enter transaction date in YYYY-MM-DD: ")
+    amount = get_float("Enter amount: ")
+    category = get_input("Enter category: ")
+    description = get_input("Enter description: ")
+    transaction = Transaction(
+        identifier,
+        transaction_date,
+        amount,
+        category,
+        description
+    )
+    transactions.append(transaction)
+    print("Transaction is added")
+
+
+def view_transaction(transactions):
+    if not transactions:
+        print("There are no transactions")
+        return
+    for transaction in transactions:
+        print(
+            f"Identifier: {transaction.identifier}, "
+            f"Date: {transaction.transaction_date}, "
+            f"Amount: {transaction.amount}, "
+            f"Category: {transaction.category}, "
+            f"Description: {transaction.description}, "
+        )
+    print("End")
 
 
 def find_transaction(transactions, identifier):
@@ -59,95 +99,72 @@ def find_transaction(transactions, identifier):
     return None
 
 
-def add_transaction(transactions):
-
-    print("Enter details")
-    identifier = unique_identifier()
-    print("Enter transaction date")
-    transaction_date = get_date()
-    print("Enter amount")
-    amount = get_float()
-    print("Enter category")
-    category = mandatory_input()
-    print("Enter description")
-    description = mandatory_input()
-    transaction = Transaction(
-        identifier,
-        transaction_date,
-        amount,
-        category,
-        description
-    )
-    transactions.append(transaction)
-    print("Done")
-
-
-def view_transaction(transactions):
-    for transaction in transactions:
-        print(
-            f"{transaction.identifier}, "
-            f"{transaction.transaction_date}, "
-            f"{transaction.amount}, "
-            f"{transaction.category}, "
-            f"{transaction.description}"
-        )
-    print("End")
+def get_transaction(transactions, identifier):
+    transaction = find_transaction(transactions, identifier)
+    if not transaction:
+        print("Transaction is not found")
+        return None
+    return transaction
 
 
 def update_transaction(transactions, identifier):
 
-    transaction = find_transaction(transactions, identifier)
-    print("Enter transaction date")
-    transaction_date = get_date()
+    transaction = get_transaction(transactions, identifier)
+    if not transaction:
+        return
+    transaction_date = get_date("Enter transaction date in YYYY-MM-DD: ")
     transaction.transaction_date = transaction_date
-    print("Enter amount")
-    amount = get_float()
+    amount = get_float("Enter amount: ")
     transaction.amount = amount
-    print("Enter category")
-    category = mandatory_input()
+    category = get_input("Enter category: ")
     transaction.category = category
-    print("Enter description")
-    description = mandatory_input()
+    description = get_input("Enter description: ")
     transaction.description = description
-    print("Done")
+    print("Transaction is updated")
 
 
 def delete_transaction(transactions, identifier):
-    transaction = find_transaction(transactions, identifier)
+    transaction = get_transaction(transactions, identifier)
+    if not transaction:
+        return
     transactions.remove(transaction)
-    print("Done")
+    print("Transaction is deleted")
 
 
 def main():
 
+    print("Welcome to Expense Manager")
     transactions = []
 
     while True:
-        print("Welcome to Expense Manager")
-        print("Add transactions")
-        print("View transactions")
-        print("Update transactions")
-        print("Delete transactions")
-        print("Exit")
 
-        action = input("What do you want to do?: ")
+        print("1. View transactions")
+        print("2. Add transaction")
+        print("3. Update transaction")
+        print("4. Delete transaction")
+        print("5. Exit")
 
-        if action == "Exit":
-            break
+        action = input("What do you want to do? Just enter the number: ")
 
-        if action == "Add transactions":
-            add_transaction(transactions)
-
-        if action == "View transactions":
+        if action == "1":
             view_transaction(transactions)
 
-        if action == "Update transactions":
+        elif action == "2":
+            add_transaction(transactions)
+
+        elif action == "3":
             identifier = input("Enter transaction identifier: ")
             update_transaction(transactions, identifier)
 
-        if action == "Delete transactions":
+        elif action == "4":
             identifier = input("Enter transaction identifier: ")
             delete_transaction(transactions, identifier)
+
+        elif action == "5":
+            break
+
+        else:
+            print("Invalid action")
 
 
 if __name__ == "__main__":
