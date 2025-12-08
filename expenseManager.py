@@ -1,3 +1,12 @@
+class Transaction:
+    def __init__(self, identifier, date, amount, category, description):
+        self.identifier = identifier
+        self.date = date
+        self.amount = amount
+        self.category = category
+        self.description = description
+
+
 def main():
     while True:
         print("Welcome to Expense Manager")
