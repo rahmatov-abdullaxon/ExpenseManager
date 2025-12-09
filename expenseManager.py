@@ -1,4 +1,5 @@
 import csv
+import json
 from uuid import uuid4
 from datetime import date
 
@@ -17,6 +18,15 @@ class Transaction:
         self.amount = amount
         self.category = category
         self.description = description
+
+    def to_dict(self):
+        return {
+            "identifier": self.identifier,
+            "transaction_date": self.transaction_date.isoformat(),
+            "amount": self.amount,
+            "category": self.category,
+            "description": self.description
+        }
 
 
 def unique_identifier():
@@ -132,14 +142,15 @@ def view_transactions(transactions):
     print("End")
 
 
-def save_transactions(transactions, filename):
+def save_csv(transactions, filename):
     try:
         with open(filename, "w", newline="", encoding="utf-8") as csvfile:
             writer = csv.writer(csvfile)
             writer.writerow((
                 "identifier",
                 "transaction_date",
-                "amount", "category",
+                "amount",
+                "category",
                 "description"
             ))
             for transaction in transactions:
@@ -150,7 +161,20 @@ def save_transactions(transactions, filename):
                     transaction.category,
                     transaction.description
                 ])
-            print("Transactions are saved")
+            print("Transactions are saved to csv")
+    except Exception as e:
+        print(e)
+
+
+def save_json(transactions, filename):
+    try:
+        with open(filename, "w", encoding="utf-8") as jsonfile:
+            json.dump([
+                transaction.to_dict() for transaction in transactions],
+                jsonfile,
+                indent=4
+            )
+            print("Transactions are saved to json")
     except Exception as e:
         print(e)
 
@@ -208,10 +232,11 @@ def main():
             view_transactions(transactions)
 
         elif action == "5":
-            save_transactions(transactions, "data.csv")
+            save_csv(transactions, "transactions.csv")
+            save_json(transactions, "transactions.json")
 
         elif action == "6":
-            transactions = fetch_transactions("data.csv")
+            transactions = fetch_transactions("transactions.csv")
 
         elif action == "7":
             break
