@@ -28,6 +28,16 @@ class Transaction:
             "description": self.description
         }
 
+    @staticmethod
+    def from_dict(transaction):
+        return Transaction(
+            identifier=transaction["identifier"],
+            transaction_date=date.fromisoformat(transaction["transaction_date"]),
+            amount=float(transaction["amount"]),
+            category=transaction["category"],
+            description=transaction["description"]
+        )
+
 
 def unique_identifier():
     identifier = uuid4()
@@ -179,7 +189,7 @@ def save_json(transactions, filename):
         print(e)
 
 
-def fetch_transactions(filename):
+def fetch_csv(filename):
     try:
         with open(filename, "r", encoding="utf-8") as csvfile:
             reader = csv.reader(csvfile)
@@ -193,6 +203,18 @@ def fetch_transactions(filename):
                     row[3],
                     row[4]
                 ))
+            return transactions
+    except FileNotFoundError:
+        print("File is not found")
+        return []
+
+
+def fetch_json(filename):
+    try:
+        with open(filename, "r", encoding="utf-8") as jsonfile:
+            transactions = []
+            for transaction in json.load(jsonfile):
+                transactions.append(Transaction.from_dict(transaction))
             return transactions
     except FileNotFoundError:
         print("File is not found")
@@ -236,7 +258,11 @@ def main():
             save_json(transactions, "transactions.json")
 
         elif action == "6":
-            transactions = fetch_transactions("transactions.csv")
+            transactions = fetch_json("transactions.json")
+            if not transactions:
+                transactions = fetch_csv("transactions.csv")
+            if not transactions:
+                print("There are no transactions")
 
         elif action == "7":
             break
