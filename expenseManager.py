@@ -40,8 +40,7 @@ class Transaction:
 
 
 def unique_identifier():
-    identifier = uuid4()
-    return str(identifier)
+    return str(uuid4().hex[:8])
 
 
 def remove_blank(instruction):
@@ -82,13 +81,12 @@ def get_date(instruction):
 def add_transaction(transactions):
 
     print("Enter details")
-    identifier = unique_identifier()
     transaction_date = get_date("Enter transaction date in YYYY-MM-DD: ")
     amount = get_float("Enter amount: ")
     category = get_input("Enter category: ")
     description = get_input("Enter description: ")
     transaction = Transaction(
-        identifier,
+        unique_identifier(),
         transaction_date,
         amount,
         category,
@@ -98,19 +96,12 @@ def add_transaction(transactions):
     print("Transaction is added")
 
 
-def find_transaction(transactions, identifier):
+def get_transaction(transactions, identifier):
     for transaction in transactions:
         if transaction.identifier == identifier:
             return transaction
+    print("Transaction is not found")
     return None
-
-
-def get_transaction(transactions, identifier):
-    transaction = find_transaction(transactions, identifier)
-    if not transaction:
-        print("Transaction is not found")
-        return None
-    return transaction
 
 
 def update_transaction(transactions, identifier):
@@ -118,15 +109,26 @@ def update_transaction(transactions, identifier):
     transaction = get_transaction(transactions, identifier)
     if not transaction:
         return
-    transaction_date = get_date("Enter transaction date in YYYY-MM-DD: ")
-    transaction.transaction_date = transaction_date
-    amount = get_float("Enter amount: ")
-    transaction.amount = amount
-    category = get_input("Enter category: ")
-    transaction.category = category
-    description = get_input("Enter description: ")
-    transaction.description = description
-    print("Transaction is updated")
+    print("Press Enter to leave detail as it is")
+
+    attributes = {
+        "transaction_date": (convert_date, "Enter date in YYYY-MM-DD: "),
+        "amount": (float, "Enter amount: "),
+        "category": (remove_blank, "Enter category: "),
+        "description": (remove_blank, "Enter description: ")
+    }
+
+    for attribute, (function, instruction) in attributes.items():
+        while True:
+            user_input = remove_blank(instruction)
+            if not user_input:
+                break
+            try:
+                value = function(user_input)
+                setattr(transaction, attribute, value)
+                break
+            except ValueError:
+                print("Invalid input, try again.")
 
 
 def delete_transaction(transactions, identifier):
@@ -141,15 +143,23 @@ def view_transactions(transactions):
     if not transactions:
         print("There are no transactions")
         return
-    for transaction in transactions:
+    print(
+          f"{"Identifier":12}",
+          f"{"Date":12}",
+          f"{"Amount":12}",
+          f"{"Category":12}",
+          f"{"Description":12}"
+    )
+    print("="*79)
+    ordered = sorted(transactions, key=lambda element: element.transaction_date, reverse=True)
+    for transaction in ordered:
         print(
-            f"Identifier: {transaction.identifier}, "
-            f"Date: {transaction.transaction_date}, "
-            f"Amount: {transaction.amount}, "
-            f"Category: {transaction.category}, "
-            f"Description: {transaction.description}, "
+            f"{transaction.identifier:12} "
+            f"{transaction.transaction_date.isoformat():12} "
+            f"{transaction.amount:12} "
+            f"{transaction.category:12} "
+            f"{transaction.description:12} "
         )
-    print("End")
 
 
 def save_csv(transactions, filename):
@@ -179,8 +189,8 @@ def save_csv(transactions, filename):
 def save_json(transactions, filename):
     try:
         with open(filename, "w", encoding="utf-8") as jsonfile:
-            json.dump([
-                transaction.to_dict() for transaction in transactions],
+            json.dump(
+                [transaction.to_dict() for transaction in transactions],
                 jsonfile,
                 indent=4
             )
@@ -223,12 +233,13 @@ def fetch_json(filename):
 
 def main():
 
-    print("Welcome to Expense Manager")
+    print("="*79)
+    print("Expense Manager")
     transactions = []
 
     while True:
 
-        print("1. Add transaction")
+        print("\n1. Add transaction")
         print("2. Update transaction")
         print("3. Delete transaction")
         print("4. View transactions")
@@ -263,6 +274,8 @@ def main():
                 transactions = fetch_csv("transactions.csv")
             if not transactions:
                 print("There are no transactions")
+            else:
+                print("Transactions are fetched")
 
         elif action == "7":
             break

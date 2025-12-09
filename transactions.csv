@@ -1,2 +1,3 @@
 identifier,transaction_date,amount,category,description
-0c6b0344-c19b-40aa-aa88-d33350a3d792,2020-02-02,20.0,2,02
+3ce914fb,2024-03-04,3.0,foo,foo
+39ed945d,2020-03-03,3570.93244,foo,foo
