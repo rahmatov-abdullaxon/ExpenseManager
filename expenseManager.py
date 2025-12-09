@@ -78,21 +78,6 @@ def add_transaction(transactions):
     print("Transaction is added")
 
 
-def view_transaction(transactions):
-    if not transactions:
-        print("There are no transactions")
-        return
-    for transaction in transactions:
-        print(
-            f"Identifier: {transaction.identifier}, "
-            f"Date: {transaction.transaction_date}, "
-            f"Amount: {transaction.amount}, "
-            f"Category: {transaction.category}, "
-            f"Description: {transaction.description}, "
-        )
-    print("End")
-
-
 def find_transaction(transactions, identifier):
     for transaction in transactions:
         if transaction.identifier == identifier:
@@ -132,6 +117,21 @@ def delete_transaction(transactions, identifier):
     print("Transaction is deleted")
 
 
+def view_transactions(transactions):
+    if not transactions:
+        print("There are no transactions")
+        return
+    for transaction in transactions:
+        print(
+            f"Identifier: {transaction.identifier}, "
+            f"Date: {transaction.transaction_date}, "
+            f"Amount: {transaction.amount}, "
+            f"Category: {transaction.category}, "
+            f"Description: {transaction.description}, "
+        )
+    print("End")
+
+
 def save_transactions(transactions, filename):
     try:
         with open(filename, "w", newline="", encoding="utf-8") as csvfile:
@@ -155,6 +155,26 @@ def save_transactions(transactions, filename):
         print(e)
 
 
+def fetch_transactions(filename):
+    try:
+        with open(filename, "r", encoding="utf-8") as csvfile:
+            reader = csv.reader(csvfile)
+            next(reader, None)
+            transactions = []
+            for row in reader:
+                transactions.append(Transaction(
+                    row[0],
+                    date.fromisoformat(row[1]),
+                    float(row[2]),
+                    row[3],
+                    row[4]
+                ))
+            return transactions
+    except FileNotFoundError:
+        print("File is not found")
+        return []
+
+
 def main():
 
     print("Welcome to Expense Manager")
@@ -162,33 +182,38 @@ def main():
 
     while True:
 
-        print("1. View transactions")
-        print("2. Add transaction")
-        print("3. Update transaction")
-        print("4. Delete transaction")
+        print("1. Add transaction")
+        print("2. Update transaction")
+        print("3. Delete transaction")
+        print("4. View transactions")
         print("5. Save transactions")
-        print("6. Exit")
+        print("6. Fetch transactions")
+        print("7. Exit")
 
-        action = input("What do you want to do? Just enter the number: ")
+        action = get_input("What do you want to do? Just enter the number: ")
 
         if action == "1":
-            view_transaction(transactions)
-
-        elif action == "2":
             add_transaction(transactions)
 
-        elif action == "3":
-            identifier = input("Enter transaction identifier: ")
+        elif action == "2":
+            identifier = get_input("Enter transaction identifier: ")
             update_transaction(transactions, identifier)
 
-        elif action == "4":
-            identifier = input("Enter transaction identifier: ")
+        elif action == "3":
+            identifier = get_input("Enter transaction identifier: ")
             delete_transaction(transactions, identifier)
+
+        elif action == "4":
+
+            view_transactions(transactions)
 
         elif action == "5":
             save_transactions(transactions, "data.csv")
 
         elif action == "6":
+            transactions = fetch_transactions("data.csv")
+
+        elif action == "7":
             break
 
         else:
