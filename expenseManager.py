@@ -1,4 +1,5 @@
-import uuid
+import csv
+from uuid import uuid4
 from datetime import date
 
 
@@ -19,7 +20,7 @@ class Transaction:
 
 
 def unique_identifier():
-    identifier = uuid.uuid4()
+    identifier = uuid4()
     return str(identifier)
 
 
@@ -131,6 +132,29 @@ def delete_transaction(transactions, identifier):
     print("Transaction is deleted")
 
 
+def save_transactions(transactions, filename):
+    try:
+        with open(filename, "w", newline="", encoding="utf-8") as csvfile:
+            writer = csv.writer(csvfile)
+            writer.writerow((
+                "identifier",
+                "transaction_date",
+                "amount", "category",
+                "description"
+            ))
+            for transaction in transactions:
+                writer.writerow([
+                    transaction.identifier,
+                    transaction.transaction_date,
+                    transaction.amount,
+                    transaction.category,
+                    transaction.description
+                ])
+            print("Transactions are saved")
+    except Exception as e:
+        print(e)
+
+
 def main():
 
     print("Welcome to Expense Manager")
@@ -142,7 +166,8 @@ def main():
         print("2. Add transaction")
         print("3. Update transaction")
         print("4. Delete transaction")
-        print("5. Exit")
+        print("5. Save transactions")
+        print("6. Exit")
 
         action = input("What do you want to do? Just enter the number: ")
 
@@ -161,6 +186,9 @@ def main():
             delete_transaction(transactions, identifier)
 
         elif action == "5":
+            save_transactions(transactions, "data.csv")
+
+        elif action == "6":
             break
 
         else:
