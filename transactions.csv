@@ -1,2 +1,11 @@
 identifier,transaction_date,amount,category,description
-63b8c296,2000-01-01,1.0,foo,foo
+3f668568,2025-12-10,-16160.0,Transfer,Non
+ab1d1f9e,2025-12-09,-63327.0,Transfer,Kovob
+c329a4bf,2025-12-09,-36663.0,Transfer,Kovob
+046975ea,2025-12-08,-45120.0,Korzinka,"Sut, Tuxum"
+240819c1,2025-12-06,-102676.0,Korzinka,"Meva-cheva, pamildori-bodiring"
+af68b172,2025-12-06,-16160.0,Transfer,Non
+7990b7f8,2025-12-05,-13000.0,hilolnashr,ijtimoiy odoblar
+2c74976d,2025-12-05,800000.0,Uy,Opoqi
+164b6b00,2025-12-04,-4000.0,hilolnashr,yolg'on
+64f5124c,2025-11-25,-13200.0,Nomdor,Somsa

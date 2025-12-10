@@ -183,7 +183,6 @@ def save_csv(transactions, filename):
                     transaction.category,
                     transaction.description
                 ])
-            print("Transactions are saved to csv")
     except Exception as e:
         print(e)
 
@@ -196,7 +195,6 @@ def save_json(transactions, filename):
                 jsonfile,
                 indent=4
             )
-            print("Transactions are saved to json")
     except Exception as e:
         print(e)
 
@@ -233,20 +231,53 @@ def fetch_json(filename):
         return []
 
 
+def income_expense(transactions):
+    income = []
+    expense = []
+    for transaction in transactions:
+        if transaction.amount > 0:
+            income.append(transaction)
+        else:
+            expense.append(transaction)
+
+    return income, expense
+
+
 def monthly_report(transactions):
+
+    incomes, expenses = income_expense(transactions)
 
     income = 0
     expense = 0
-    for transaction in transactions:
+
+    for transaction in incomes:
         if transaction.transaction_date.month == date.today().month:
-            if transaction.amount > 0:
-                income += transaction.amount
-            if transaction.amount < 0:
-                expense += transaction.amount
+            income += transaction.amount
+    for transaction in expenses:
+        if transaction.transaction_date.month == date.today().month:
+            expense += transaction.amount
 
     print(f"Net: {income+expense}")
     print(f"Income: {income}")
     print(f"Expense: {expense}")
+
+
+def filter_transactions(category, transactions):
+    ls = []
+    for transaction in transactions:
+        if transaction.category.upper() == category.upper():
+            ls.append(transaction)
+    view_transactions(ls)
+
+
+def sort_transactions(transactions):
+    incomes, expenses = income_expense(transactions)
+    print("Incomes:")
+    ls_incomes = sorted(incomes, key=lambda item: item.amount, reverse=True)
+    view_transactions(ls_incomes)
+    print("\nExpenses:")
+    ls_expenses = sorted(expenses, key=lambda item: item.amount)
+    view_transactions(ls_expenses)
 
 
 def main():
@@ -267,43 +298,45 @@ def main():
         print("2. Update transaction")
         print("3. Delete transaction")
         print("4. View transactions")
-        print("5. Save transactions")
-        print("6. Monthly report")
-        print("7. Filter by category")
-        print("8. Sort by amount")
-        print("9. Exit")
+        print("5. Monthly report")
+        print("6. Filter by category")
+        print("7. Sort by amount")
+        print("8. Exit")
 
         action = get_input("What do you want to do? Just enter the number: ")
         print("")
 
         if action == "1":
             add_transaction(transactions)
+            save_csv(transactions, "transactions.csv")
+            save_json(transactions, "transactions.json")
 
         elif action == "2":
             identifier = get_input("Enter transaction identifier: ")
             update_transaction(transactions, identifier)
+            save_csv(transactions, "transactions.csv")
+            save_json(transactions, "transactions.json")
 
         elif action == "3":
             identifier = get_input("Enter transaction identifier: ")
             delete_transaction(transactions, identifier)
+            save_csv(transactions, "transactions.csv")
+            save_json(transactions, "transactions.json")
 
         elif action == "4":
             view_transactions(transactions)
 
         elif action == "5":
-            save_csv(transactions, "transactions.csv")
-            save_json(transactions, "transactions.json")
-
-        elif action == "6":
             monthly_report(transactions)
 
+        elif action == "6":
+            category = get_input("Enter transaction category: ")
+            filter_transactions(category, transactions)
+
         elif action == "7":
-            pass
+            sort_transactions(transactions)
 
         elif action == "8":
-            pass
-
-        elif action == "9":
             print("Thank you for your time")
             break
 
