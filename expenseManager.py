@@ -50,6 +50,9 @@ def remove_blank(instruction):
 def get_input(instruction):
     while True:
         user_input = remove_blank(instruction)
+        if user_input == "q":
+            print("Abort")
+            return None
         if user_input:
             return user_input
         print("You must write something")
@@ -58,6 +61,8 @@ def get_input(instruction):
 def get_float(instruction):
     while True:
         user_input = get_input(instruction)
+        if user_input is None:
+            return None
         if user_input:
             try:
                 return float(user_input)
@@ -72,6 +77,8 @@ def convert_date(user_input):
 def get_date(instruction):
     while True:
         user_input = get_input(instruction)
+        if user_input is None:
+            return None
         try:
             return convert_date(user_input)
         except ValueError:
@@ -81,16 +88,26 @@ def get_date(instruction):
 def add_transaction(transactions):
 
     print("Enter details")
-    transaction_date = get_date("Enter transaction date in YYYY-MM-DD: ")
-    amount = get_float("Enter amount normally if income (with - if expense): ")
-    category = get_input("Enter category: ")
-    description = get_input("Enter description: ")
+    attributes = {
+        "transaction_date": (get_date, "Enter date in YYYY-MM-DD: "),
+        "amount": (get_float, "Enter amount: "),
+        "category": (get_input, "Enter category: "),
+        "description": (get_input, "Enter description: ")
+    }
+
+    parameters = {}
+    for attribute, (function, instruction) in attributes.items():
+        value = function(instruction)
+        if value is None:
+            return
+        parameters[attribute] = value
+
     transaction = Transaction(
         unique_identifier(),
-        transaction_date,
-        amount,
-        category,
-        description
+        parameters["transaction_date"],
+        parameters["amount"],
+        parameters["category"],
+        parameters["description"]
     )
     transactions.append(transaction)
     print("Transaction is added")
@@ -123,6 +140,8 @@ def update_transaction(transactions, identifier):
             user_input = remove_blank(instruction)
             if not user_input:
                 break
+            if user_input == "q":
+                return
             try:
                 value = function(user_input)
                 setattr(transaction, attribute, value)
@@ -139,7 +158,7 @@ def delete_transaction(transactions, identifier):
     print("Transaction is deleted")
 
 
-def view_transactions(transactions):
+def view_transactions(transactions, sort=True):
     if not transactions:
         print("There are no transactions")
         return
@@ -151,9 +170,12 @@ def view_transactions(transactions):
           f"{"Description":12}"
     )
     print("="*79)
-    ordered = sorted(
-        transactions, key=lambda item: item.transaction_date, reverse=True
-    )
+
+    if sort:
+        ordered = sorted(
+            transactions, key=lambda item: item.transaction_date, reverse=True)
+    else:
+        ordered = transactions
     for transaction in ordered:
         print(
             f"{transaction.identifier:12} "
@@ -274,10 +296,10 @@ def sort_transactions(transactions):
     incomes, expenses = income_expense(transactions)
     print("Incomes:")
     ls_incomes = sorted(incomes, key=lambda item: item.amount, reverse=True)
-    view_transactions(ls_incomes)
+    view_transactions(ls_incomes, sort=False)
     print("\nExpenses:")
     ls_expenses = sorted(expenses, key=lambda item: item.amount)
-    view_transactions(ls_expenses)
+    view_transactions(ls_expenses, sort=False)
 
 
 def main():
@@ -331,6 +353,8 @@ def main():
 
         elif action == "6":
             category = get_input("Enter transaction category: ")
+            if category is None:
+                continue
             filter_transactions(category, transactions)
 
         elif action == "7":
