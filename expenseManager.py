@@ -163,11 +163,11 @@ def view_transactions(transactions, sort=True):
         print("There are no transactions")
         return
     print(
-          f"{"Identifier":12}",
-          f"{"Date":12}",
-          f"{"Amount":12}",
-          f"{"Category":12}",
-          f"{"Description":12}"
+          f"{"Identifier":12} | ",
+          f"{"Date":12}| ",
+          f"{"Amount":12}| ",
+          f"{"Category":12}| ",
+          f"{"Description"}"
     )
     print("="*79)
 
@@ -178,11 +178,11 @@ def view_transactions(transactions, sort=True):
         ordered = transactions
     for transaction in ordered:
         print(
-            f"{transaction.identifier:12} "
-            f"{transaction.transaction_date.isoformat():12} "
-            f"{transaction.amount:12} "
-            f"{transaction.category:12} "
-            f"{transaction.description:12} "
+            f"{transaction.identifier:12} | "
+            f"{transaction.transaction_date.isoformat():12} | "
+            f"{transaction.amount:12} | "
+            f"{transaction.category:12} | "
+            f"{transaction.description}"
         )
 
 
@@ -200,7 +200,7 @@ def save_csv(transactions, filename):
             for transaction in transactions:
                 writer.writerow([
                     transaction.identifier,
-                    transaction.transaction_date,
+                    transaction.transaction_date.isoformat(),
                     transaction.amount,
                     transaction.category,
                     transaction.description
@@ -265,6 +265,31 @@ def income_expense(transactions):
     return income, expense
 
 
+def category_breakdown(transactions, total):
+    categories = set()
+    for transaction in transactions:
+        categories.add(transaction.category)
+    if not categories:
+        print("There are no categories")
+        return None
+    breakdown = {category: 0 for category in categories}
+    for transaction in transactions:
+        if transaction.category in categories:
+            breakdown[transaction.category] += transaction.amount
+
+    print("Category breakdown")
+    print("="*79)
+    for category, amount in breakdown.items():
+        percentage = 0
+        if total:
+            percentage = round(amount/total * 100, 2)
+        line = "█" * round(percentage)
+        print(f"{category:12} | {amount:12} | {percentage:12} % | {line}")
+    print("\n")
+
+    return None
+
+
 def monthly_report(transactions):
 
     incomes, expenses = income_expense(transactions)
@@ -273,15 +298,23 @@ def monthly_report(transactions):
     expense = 0
 
     for transaction in incomes:
-        if transaction.transaction_date.month == date.today().month:
+        if (
+                transaction.transaction_date.month == date.today().month and
+                transaction.transaction_date.year == date.today().year
+        ):
             income += transaction.amount
     for transaction in expenses:
-        if transaction.transaction_date.month == date.today().month:
+        if (
+                transaction.transaction_date.month == date.today().month and
+                transaction.transaction_date.year == date.today().year
+        ):
             expense += transaction.amount
 
-    print(f"Net: {income+expense}")
     print(f"Income: {income}")
+    category_breakdown(incomes, income)
     print(f"Expense: {expense}")
+    category_breakdown(expenses, expense)
+    print(f"Net: {income + expense}")
 
 
 def filter_transactions(category, transactions):
