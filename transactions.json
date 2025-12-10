@@ -1,15 +1,8 @@
 [
     {
-        "identifier": "3ce914fb",
-        "transaction_date": "2024-03-04",
-        "amount": 3.0,
-        "category": "foo",
-        "description": "foo"
-    },
-    {
-        "identifier": "39ed945d",
-        "transaction_date": "2020-03-03",
-        "amount": 3570.93244,
+        "identifier": "63b8c296",
+        "transaction_date": "2000-01-01",
+        "amount": 1.0,
         "category": "foo",
         "description": "foo"
     }

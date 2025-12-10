@@ -82,7 +82,7 @@ def add_transaction(transactions):
 
     print("Enter details")
     transaction_date = get_date("Enter transaction date in YYYY-MM-DD: ")
-    amount = get_float("Enter amount: ")
+    amount = get_float("Enter amount normally if income (with - if expense): ")
     category = get_input("Enter category: ")
     description = get_input("Enter description: ")
     transaction = Transaction(
@@ -114,8 +114,8 @@ def update_transaction(transactions, identifier):
     attributes = {
         "transaction_date": (convert_date, "Enter date in YYYY-MM-DD: "),
         "amount": (float, "Enter amount: "),
-        "category": (remove_blank, "Enter category: "),
-        "description": (remove_blank, "Enter description: ")
+        "category": (str, "Enter category: "),
+        "description": (str, "Enter description: ")
     }
 
     for attribute, (function, instruction) in attributes.items():
@@ -151,7 +151,9 @@ def view_transactions(transactions):
           f"{"Description":12}"
     )
     print("="*79)
-    ordered = sorted(transactions, key=lambda element: element.transaction_date, reverse=True)
+    ordered = sorted(
+        transactions, key=lambda item: item.transaction_date, reverse=True
+    )
     for transaction in ordered:
         print(
             f"{transaction.identifier:12} "
@@ -231,11 +233,33 @@ def fetch_json(filename):
         return []
 
 
+def monthly_report(transactions):
+
+    income = 0
+    expense = 0
+    for transaction in transactions:
+        if transaction.transaction_date.month == date.today().month:
+            if transaction.amount > 0:
+                income += transaction.amount
+            if transaction.amount < 0:
+                expense += transaction.amount
+
+    print(f"Net: {income+expense}")
+    print(f"Income: {income}")
+    print(f"Expense: {expense}")
+
+
 def main():
 
     print("="*79)
     print("Expense Manager")
-    transactions = []
+    transactions = fetch_json("transactions.json")
+    if not transactions:
+        transactions = fetch_csv("transactions.csv")
+    if not transactions:
+        print("There are no transactions")
+    else:
+        print("Transactions are fetched")
 
     while True:
 
@@ -244,10 +268,13 @@ def main():
         print("3. Delete transaction")
         print("4. View transactions")
         print("5. Save transactions")
-        print("6. Fetch transactions")
-        print("7. Exit")
+        print("6. Monthly report")
+        print("7. Filter by category")
+        print("8. Sort by amount")
+        print("9. Exit")
 
         action = get_input("What do you want to do? Just enter the number: ")
+        print("")
 
         if action == "1":
             add_transaction(transactions)
@@ -261,7 +288,6 @@ def main():
             delete_transaction(transactions, identifier)
 
         elif action == "4":
-
             view_transactions(transactions)
 
         elif action == "5":
@@ -269,15 +295,16 @@ def main():
             save_json(transactions, "transactions.json")
 
         elif action == "6":
-            transactions = fetch_json("transactions.json")
-            if not transactions:
-                transactions = fetch_csv("transactions.csv")
-            if not transactions:
-                print("There are no transactions")
-            else:
-                print("Transactions are fetched")
+            monthly_report(transactions)
 
         elif action == "7":
+            pass
+
+        elif action == "8":
+            pass
+
+        elif action == "9":
+            print("Thank you for your time")
             break
 
         else:
