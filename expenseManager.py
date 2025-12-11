@@ -12,6 +12,7 @@ from json import JSONDecodeError, dump, loads
 # ==================================Class=====================================
 class Transaction:
     def __init__(self, identifier, t_date, amount, category, description):
+        # Each transaction is stored as an object with its own details
         self.identifier = identifier
         self.t_date = t_date
         self.amount = amount
@@ -30,6 +31,7 @@ class Transaction:
         Raises:
             Exception: If the transaction cannot be converted
         """
+        # I want to use it when saving to JSON file
         try:
             return {
                 "identifier": self.identifier,
@@ -41,7 +43,7 @@ class Transaction:
         except Exception:
             raise
 
-    @staticmethod
+    @staticmethod  # That was the only way to not write self not get an error
     def from_dict(t):
         """Convert the transaction from dictionary into class object
 
@@ -55,6 +57,7 @@ class Transaction:
         Raises:
             ValueError: If the dictionary cannot be converted
         """
+        # I want to use it when fetching from JSON file
         try:
             return Transaction(
                     identifier=t["identifier"],
@@ -79,7 +82,11 @@ def unique_identifier():
     Returns:
         str: short, unique identifier
     """
-    return str(uuid4().hex[:8])
+
+    # I want to use it when updating, deleting transactions
+    return str(uuid4().hex[:8])  # 8 characters are enough for low collision
+    # probability and short enough to use easily. Storing it in string format
+    # instead of uuid makes it easier to compare with user input.
 
 
 def remove_blank(instruction):
@@ -91,6 +98,8 @@ def remove_blank(instruction):
     Returns:
         str: input without whitespace
     """
+
+    # I want to avoid whitespace confusion when getting input
     return input(instruction).strip()
 
 
@@ -105,10 +114,13 @@ def get_input(instruction):
     Returns:
         str or None: Trimmed user input or None when user aborts
     """
+    # I want to prevent any TypeError, ValueError by getting valid input each
+    # time so it never stores empty nothing
     while True:
         user_input = remove_blank(instruction)
         if user_input == "q":
             print("Abort")
+            # User can always stop everything by this feature
             return None
         if user_input:
             return user_input
@@ -119,8 +131,10 @@ def get_float(instruction):
     """Make the user enter valid float convertable number
 
     Ask the user to write float convertable number in a loop until user
-    enters either floating point number or integer. Typing q will halt the
-    process and returns None. Input is converted to float
+    enters either floating point number or integer. If user enters special
+    float values function refuses to engage. Typing q will halt the
+    process and returns None. Input is converted to float. If conversion
+    fails, user is asked again.
 
     Returns:
         float or None: Converted float or None when user aborts
@@ -128,11 +142,22 @@ def get_float(instruction):
     Raises:
         ValueError: If the input cannot be converted
     """
+    banned = {"inf", "-inf", "+inf",
+              "infinity", "-infinity", "+infinity"
+              "nan", "-nan", "+nan"}
+    # Stops any funky business with special float values shenanigans
+
     while True:
         user_input = get_input(instruction)
         if user_input is None:
             return None
+
         if user_input:
+
+            if user_input.strip().lower() in banned:
+                print("Nice try, but that's not a number")
+                continue
+
             try:
                 return float(user_input)
             except ValueError:
@@ -156,7 +181,9 @@ def get_date(instruction):
 
     Ask the user to write date string in a loop until user convert date
     function doesn't fail. Typing q will halt the process and returns None.
-    Input is converted to date object
+    Input is converted to date object and checked to not be in future or
+    before year 2000. If checks fail, user is asked again. Otherwise,
+    date object is returned.
 
     Returns:
         date or None: date object generated from user input or
@@ -170,9 +197,19 @@ def get_date(instruction):
         if user_input is None:
             return None
         try:
+            if convert_date(user_input) > date.today():
+                print("Date cannot be in the future")
+                continue
+                # Avoids getting future dates which do not make sense
+            if convert_date(user_input) < date(2000, 1, 1):
+                print("Date cannot be before year 2000")
+                continue
+                # Avoids getting too old dates. 2000 is bold choice, but
+                # I had to cut off at some point.
             return convert_date(user_input)
         except ValueError:
             print("Enter a valid date in the format YYYY-MM-DD")
+            # I need this specific format so that I can use fromisoformat
 
 
 # ======================Create, Read, Update, Delete===========================
@@ -184,12 +221,17 @@ def add_transaction(transactions):
     halt the process and prevents adding anything to transactions list
     """
     print("Enter details")
+    instruction = ("Enter amount (positive for income, negative for expense "
+                   "e.g. 100 for salary and -100 for shopping): ")
+    # That is one of the pillars of my analysis toolbox
     attributes = {
         "t_date": (get_date, "Enter date in YYYY-MM-DD: "),
-        "amount": (get_float, "Enter amount: "),
+        "amount": (get_float, instruction),
         "category": (get_input, "Enter category: "),
         "description": (get_input, "Enter description: ")
     }
+    # Dictionary maps attribute names to (function, prompt) pairs
+    # That way I can use loop instead of repeated code
 
     parameters = {}
     for attribute, (function, instruction) in attributes.items():
@@ -221,6 +263,8 @@ def get_transaction(transactions, identifier):
     Returns:
         Transaction or None: Matching transaction, or None not found
     """
+
+    # Gets the transaction for update and delete functions
     for transaction in transactions:
         if transaction.identifier == identifier:
             return transaction
@@ -238,9 +282,11 @@ def confirmation():
     Returns:
         bool: True if user confirms, False otherwise
     """
+
+    # Prevents accidental updates or deletions
     while True:
         instruction = "Action cannot be undone. Still Proceed? (Y/N): "
-        user_input = remove_blank(instruction).upper()
+        user_input = remove_blank(instruction).upper()  # accepts any case
         if user_input == "Y":
             return True
         elif user_input == "N":
@@ -251,7 +297,7 @@ def confirmation():
 
 def update_transaction(transactions, identifier):
 
-    """" Update details existing transaction in transactions list
+    """ Update details existing transaction in transactions list
     Function asks the user to enter identifier of the transaction to be
     updated. If found, user is asked to enter new details one-by-one. User
     can press Enter to leave detail as it is, type q at any point to quit.
@@ -272,7 +318,7 @@ def update_transaction(transactions, identifier):
         "description": (str, "Enter description: ")
     }
 
-    temp = {}
+    temp = {}  # Temporary storage for new values before confirmation
 
     for attribute, (function, instruction) in attributes.items():
         while True:
@@ -335,17 +381,19 @@ def view_transactions(transactions, sort=True):
         print("There are no transactions")
         return
     print(
-          f"{"Identifier":12} | ",
-          f"{"Date":12}| ",
-          f"{"Amount":12}| ",
-          f"{"Category":12}| ",
-          f"{"Description"}"
-    )
+        f"{'Identifier':12} | ",
+        f"{'Date':12}| ",
+        f"{'Amount':12}| ",
+        f"{'Category':12}| ",
+        f"{'Description'}")
+    # f string and numbers help to align the table properly
     print("="*79)
 
     if sort:
         ordered = sorted(
             transactions, key=lambda t: t.t_date, reverse=True)
+    # Making them appear in chronological order by default
+
     else:
         ordered = transactions
     for transaction in ordered:
@@ -409,7 +457,7 @@ def save_json(transactions, filename):
             dump(
                 [transaction.to_dict() for transaction in transactions],
                 jsonfile,
-                indent=4
+                indent=7  # pure choice of taste
             )
     except Exception as e:
         print(e)
@@ -445,6 +493,8 @@ def fetch_csv(filename):
                         row[3],
                         row[4]
                     ))
+                    # I want to try converting each row one-by-one to tolerate
+                    # problematic rows
                 except (ValueError, IndexError, TypeError):
                     print("Corrupted row in CSV file, skipping...")
             return transactions
@@ -482,6 +532,8 @@ def fetch_json(filename):
             for transaction in loads(file):
                 try:
                     transactions.append(Transaction.from_dict(transaction))
+                    # I want to try converting each transaction one-by-one to
+                    # tolerate problematic entries
                 except (ValueError, TypeError, KeyError):
                     print("Corrupted entry in JSON file, skipping...")
             return transactions
@@ -490,6 +542,8 @@ def fetch_json(filename):
         return []
     except JSONDecodeError:
         print("JSON file is corrupted")
+        # Useful if the file is manually edited and has syntax errors e.g. []
+        # is missing in empty JSON file
         return []
 
 
@@ -505,6 +559,8 @@ def income_expense(transactions):
     Returns:
         tuple: A tuple containing two lists - income and expense
     """
+
+    # I want income and expenses separately for my analysis functions
     income = []
     expense = []
     for transaction in transactions:
@@ -546,7 +602,7 @@ def category_breakdown(transactions, total):
             percentage = round(amount/total * 100, 2)
         line = "█" * round(percentage)
         print(f"{category:12} | {amount:12} | {percentage:12} % | {line}")
-    print("\n")
+    print("\n")  # Extra line for better readability
 
     return None
 
@@ -595,7 +651,8 @@ def filter_category(category, transactions):
     """
     ls = []
     for transaction in transactions:
-        if transaction.category.upper() == category.upper():
+        if transaction.category.upper() == category.upper():  #
+            # case-insensitive
             ls.append(transaction)
     view_transactions(ls)
 
@@ -611,6 +668,7 @@ def filter_description(description, transactions):
     ls = []
     for transaction in transactions:
         if description.upper() in transaction.description.upper():
+            # makes it case-insensitive
             ls.append(transaction)
     view_transactions(ls)
 
@@ -627,7 +685,7 @@ def sort_transactions(transactions):
     print("Incomes:")
     ls_incomes = sorted(incomes, key=lambda t: t.amount, reverse=True)
     view_transactions(ls_incomes, sort=False)
-    print("\nExpenses:")
+    print("\nExpenses:")  # \n to separate Income from Expense
     ls_expenses = sorted(expenses, key=lambda t: t.amount)
     view_transactions(ls_expenses, sort=False)
 
@@ -660,7 +718,7 @@ def main():
 
     while True:
 
-        print("\n1. Add transaction")
+        print("\n1. Add transaction")  # \n to separate from previous output
         print("2. Update transaction")
         print("3. Delete transaction")
         print("4. View transactions")
@@ -683,6 +741,7 @@ def main():
             print("You can always abort by typing q \n")
             identifier = get_input("Enter transaction identifier: ")
             if identifier is None:
+                # skips and does not engage with function
                 continue
             update_transaction(transactions, identifier)
 
@@ -690,6 +749,7 @@ def main():
             print("You can always abort by typing q \n")
             identifier = get_input("Enter transaction identifier: ")
             if identifier is None:
+                # skips and does not engage with function
                 continue
             delete_transaction(transactions, identifier)
 
@@ -703,6 +763,7 @@ def main():
             print("You can always abort by typing q \n")
             category = get_input("Enter transaction category: ")
             if category is None:
+                # skips and does not engage with function
                 continue
             filter_category(category, transactions)
 
@@ -711,6 +772,7 @@ def main():
             instruction = "Write something that was in description: "
             description = get_input(instruction)
             if description is None:
+                # skips and does not engage with function
                 continue
             filter_description(description, transactions)
 
@@ -718,17 +780,21 @@ def main():
             print("You can always abort by typing q \n")
             category = get_input("Enter transaction category: ")
             if category is None:
+                # skips and does not engage with function
                 continue
             instruction = "Write something that was in description: "
             description = get_input(instruction)
             if description is None:
+                # skips and does not engage with function
                 continue
             ls = []
 
             for transaction in transactions:
-                if (transaction.category.upper() == category.upper() and
-                        description.upper() in transaction.description.upper()
-                        ):
+                i = (transaction.category.upper() == category.upper())
+                # case-insensitive check to match category
+                j = (description.upper() in transaction.description.upper())
+                # case-insensitive check to search in description
+                if i and j:
                     ls.append(transaction)
             view_transactions(ls)
 
@@ -746,3 +812,5 @@ def main():
 
 if __name__ == "__main__":
     main()
+
+# ================================End=========================================
