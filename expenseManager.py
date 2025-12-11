@@ -1,7 +1,7 @@
-import csv
-import json
 from uuid import uuid4
 from datetime import date
+from csv import writer, reader
+from json import JSONDecodeError, dump, load
 
 
 class Transaction:
@@ -20,34 +20,89 @@ class Transaction:
         self.description = description
 
     def to_dict(self):
-        return {
-            "identifier": self.identifier,
-            "transaction_date": self.transaction_date.isoformat(),
-            "amount": self.amount,
-            "category": self.category,
-            "description": self.description
-        }
+        """Convert the transaction from class object into a dictionary
+
+        Converted dictionary will have the transaction's identifier,
+        ISO‑formatted transaction date, amount, category, description
+
+        Returns:
+            dict: Dictionary form of transaction object
+
+        Raises:
+            Exception: If the transaction cannot be converted
+        """
+        try:
+            return {
+                "identifier": self.identifier,
+                "transaction_date": self.transaction_date.isoformat(),
+                "amount": self.amount,
+                "category": self.category,
+                "description": self.description
+            }
+        except Exception:
+            raise
 
     @staticmethod
-    def from_dict(transaction):
-        return Transaction(
-            identifier=transaction["identifier"],
-            transaction_date=date.fromisoformat(transaction["transaction_date"]),
-            amount=float(transaction["amount"]),
-            category=transaction["category"],
-            description=transaction["description"]
-        )
+    def from_dict(t):
+        """Convert the transaction from dictionary into class object
+
+        The dictionary must have all the keys: "identifier",
+        "transaction_date", "amount", "category", and "description".
+        The transaction date must be an ISO‑formatted string.
+
+        Returns:
+            Transaction: Transaction object from the dictionary form
+
+        Raises:
+            ValueError: If the dictionary cannot be converted
+        """
+        try:
+            return Transaction(
+                    identifier=t["identifier"],
+                    transaction_date=date.fromisoformat(t["transaction_date"]),
+                    amount=float(t["amount"]),
+                    category=t["category"],
+                    description=t["description"]
+                )
+        except ValueError:
+            raise
 
 
 def unique_identifier():
+    """Return an 8‑character hexadecimal unique identifier
+
+    Identifier is generated using uuid4 value. Hexadecimal format takes away
+    its hyphens, and the first 8 characters are converted to string.
+
+    Returns:
+        str: short, unique identifier
+    """
     return str(uuid4().hex[:8])
 
 
 def remove_blank(instruction):
+    """Get an input and remove whitespace from both ends
+
+    Ask the user to input value with the instruction given, and
+    input is returned with blank space deleted from both ends.
+
+    Returns:
+        str: input without whitespace
+    """
     return input(instruction).strip()
 
 
 def get_input(instruction):
+    """Make the user write something
+
+    Ask the user to write something in a loop until user does and
+    user remove_blank so cannot be fooled with blank input.
+    Typing q will halt the process and returns None,
+    otherwise the input is returned
+
+    Returns:
+        str or None: Trimmed user input or None when user aborts
+    """
     while True:
         user_input = remove_blank(instruction)
         if user_input == "q":
@@ -59,6 +114,18 @@ def get_input(instruction):
 
 
 def get_float(instruction):
+    """Make the user enter valid float convertable number
+
+    Ask the user to write float convertable number in a loop until user
+    enters either floating point number or integer. Typing q will halt the
+    process and returns None. Input is converted to float
+
+    Returns:
+        float or None: Converted float or None when user aborts
+
+    Raises:
+        ValueError: If the input cannot be converted
+    """
     while True:
         user_input = get_input(instruction)
         if user_input is None:
@@ -71,10 +138,31 @@ def get_float(instruction):
 
 
 def convert_date(user_input):
+    """Convert ISO style date string into date object
+
+    Input must be string and in YYYY-MM-DD.
+    Date object is generated from that input
+
+    Returns:
+        date: date object generated from user input
+    """
     return date.fromisoformat(user_input)
 
 
 def get_date(instruction):
+    """Make user enter valid ISO style date string
+
+    Ask the user to write date string in a loop until user convert date
+    function doesn't fail. Typing q will halt the process and returns None.
+    Input is converted to date object
+
+    Returns:
+        date or None: date object generated from user input or
+        None when user aborts
+
+    Raises:
+        ValueError: If convert_date cannot operate successfully
+    """
     while True:
         user_input = get_input(instruction)
         if user_input is None:
@@ -86,7 +174,12 @@ def get_date(instruction):
 
 
 def add_transaction(transactions):
+    """Add new transaction to transactions list
 
+    Ask the user to write each attribute. Generate new transaction object
+    with all entered details and append transactions list. Typing q will
+    halt the process and prevents adding anything to transactions list
+    """
     print("Enter details")
     attributes = {
         "transaction_date": (get_date, "Enter date in YYYY-MM-DD: "),
@@ -110,10 +203,21 @@ def add_transaction(transactions):
         parameters["description"]
     )
     transactions.append(transaction)
+    save_csv(transactions, "transactions.csv")
+    save_json(transactions, "transactions.json")
     print("Transaction is added")
 
 
 def get_transaction(transactions, identifier):
+    """Extract transaction object from transactions list
+
+    Transactions in Transactions list is checked one-by-one in linear fashion
+    against given identifier. When found, transaction is returned. Otherwise,
+    message is printed and None is returned.
+
+    Returns:
+        Transaction or None: Matching transaction, or None not found
+    """
     for transaction in transactions:
         if transaction.identifier == identifier:
             return transaction
@@ -123,6 +227,15 @@ def get_transaction(transactions, identifier):
 
 def update_transaction(transactions, identifier):
 
+    """" Update details existing transaction in transactions list
+    Function asks the user to enter identifier of the transaction to be
+    updated. If found, user is asked to enter new details one-by-one. User
+    can press Enter to leave detail as it is, type q at any point to quit.
+    After all details are entered, the transaction is saved with new details.
+
+    Raises:
+        ValueError: If given input cannot be set to the asked attribute
+    """
     transaction = get_transaction(transactions, identifier)
     if not transaction:
         return
@@ -148,17 +261,37 @@ def update_transaction(transactions, identifier):
                 break
             except ValueError:
                 print("Invalid input, try again.")
+    save_csv(transactions, "transactions.csv")
+    save_json(transactions, "transactions.json")
+    print("Transaction is updated")
 
 
 def delete_transaction(transactions, identifier):
+    """Delete existing transaction from transactions list
+
+    Function asks the user to enter identifier of the transaction to be
+    deleted. It uses get_transaction function to find. If found, transaction
+    is removed from transactions list. Updated list is then saved to CSV and JSON files.
+    If not found, it prints a message and exits.
+    """
     transaction = get_transaction(transactions, identifier)
     if not transaction:
         return
     transactions.remove(transaction)
+    save_csv(transactions, "transactions.csv")
+    save_json(transactions, "transactions.json")
     print("Transaction is deleted")
 
 
 def view_transactions(transactions, sort=True):
+    """" Display all transactions in a formatted table
+
+    If transactions list is empty is prints a message and exits.
+    Otherwise, Functions prints header row followed by each transaction's
+    details. Function prints all transactions details in a tabular format.
+    If sort is True, it sorts transactions by date in descending order. If
+    sort is False, it displays transactions in their original order.
+    """
     if not transactions:
         print("There are no transactions")
         return
@@ -187,10 +320,20 @@ def view_transactions(transactions, sort=True):
 
 
 def save_csv(transactions, filename):
+    """Save transactions list into CSV file
+    
+    Function opens ️CSV file in write mode so deletes the stored data. Then
+    first writes the header row, and after that writes all transactions in
+    transactions list into CSV file. Each transaction is expected to have
+    every detail filled correctly. If any exception occurs, it is printed.
+    
+    Raises:
+        Exception: If any error occurs during file operations
+    """
     try:
         with open(filename, "w", newline="", encoding="utf-8") as csvfile:
-            writer = csv.writer(csvfile)
-            writer.writerow((
+            pen = writer(csvfile)
+            pen.writerow((
                 "identifier",
                 "transaction_date",
                 "amount",
@@ -198,7 +341,7 @@ def save_csv(transactions, filename):
                 "description"
             ))
             for transaction in transactions:
-                writer.writerow([
+                pen.writerow([
                     transaction.identifier,
                     transaction.transaction_date.isoformat(),
                     transaction.amount,
@@ -210,9 +353,20 @@ def save_csv(transactions, filename):
 
 
 def save_json(transactions, filename):
+    """Save transactions list into JSON file
+
+    Function opens JSON file in write mode so deletes the stored data. Then
+    writes all transactions in transactions list into JSON file as list of
+    dictionaries. Each transaction is converted to a dictionary before being
+    written and expected to have every detail filled correctly. If any
+    exception occurs, it is printed.
+
+    Raises:
+        Exception: If any error occurs during file operations
+    """
     try:
         with open(filename, "w", encoding="utf-8") as jsonfile:
-            json.dump(
+            dump(
                 [transaction.to_dict() for transaction in transactions],
                 jsonfile,
                 indent=4
@@ -222,12 +376,26 @@ def save_json(transactions, filename):
 
 
 def fetch_csv(filename):
+    """Fetch transactions from CSV file
+
+    Function opens CSV file in read mode and reads all transactions
+    one-by-one. First line is skipped as it is header row. Each transaction
+    is converted to Transaction object and appended to transactions list.
+    If the file does not exist, message is printed and an empty list is
+    returned.
+
+    Returns:
+        list: List of Transaction objects if file is found and read with
+        success, otherwise empty list
+
+    Raises:
+        FileNotFoundError: If the CSV file is not found"""
     try:
         with open(filename, "r", encoding="utf-8") as csvfile:
-            reader = csv.reader(csvfile)
-            next(reader, None)
+            line = reader(csvfile)
+            next(line, None)
             transactions = []
-            for row in reader:
+            for row in line:
                 transactions.append(Transaction(
                     row[0],
                     date.fromisoformat(row[1]),
@@ -242,18 +410,53 @@ def fetch_csv(filename):
 
 
 def fetch_json(filename):
+    """Fetch transactions from JSON file
+
+    Function opens JSON file in read mode and reads all transactions
+    one-by-one. Each transaction is converted to Transaction object using its
+    dictionary form and appended to transactions list. If the file is empty,
+    corrupted or does not exist, message is printed and an empty list is
+    returned.
+
+    Returns:
+        list: List of Transaction objects if file is found and read with
+        success, otherwise empty list
+
+    Raises:
+        FileNotFoundError: If the JSON file is not found
+        JSONDecodeError: If the JSON file is corrupted
+    """
+
     try:
         with open(filename, "r", encoding="utf-8") as jsonfile:
+            file = jsonfile.read().strip()
+            if not file:
+                print("JSON file is empty")
+                return []
+
             transactions = []
-            for transaction in json.load(jsonfile):
+            for transaction in load(jsonfile):
                 transactions.append(Transaction.from_dict(transaction))
             return transactions
     except FileNotFoundError:
-        print("File is not found")
+        print("JSON file is not found")
+        return []
+    except JSONDecodeError:
+        print("JSON file is corrupted")
         return []
 
 
 def income_expense(transactions):
+    """Separate transactions into income and expense lists
+
+    Function iterates through transactions list and checks each transaction's
+    amount. If amount is positive, transaction is appended to income list.
+    If amount is negative or zero, transaction is appended to expense list.
+    Finally, both lists are returned.
+
+    Returns:
+        tuple: A tuple containing two lists - income and expense
+    """
     income = []
     expense = []
     for transaction in transactions:
@@ -266,6 +469,15 @@ def income_expense(transactions):
 
 
 def category_breakdown(transactions, total):
+    """Display category breakdown of transactions
+
+    Function calculates the total amount for each category in transactions
+    list. It first collects all unique categories, then calculates the
+    total amounts for each category. If no categories exist, it prints a
+    message and returns. Otherwise, it prints a formatted table showing each
+    category, its total amount, percentage of the total, and a visual bar
+    representation.
+    """
     categories = set()
     for transaction in transactions:
         categories.add(transaction.category)
@@ -291,6 +503,13 @@ def category_breakdown(transactions, total):
 
 
 def monthly_report(transactions):
+    """Generate monthly report of income, expense, and net amount
+
+    Function separates transactions into income and expense lists. It then
+    calculates the total income and expense for the current month and year.
+    It prints the total income, expense, and net amount (income + expense).
+    Additionally, it provides a category breakdown for both income and expense.
+    """
 
     incomes, expenses = income_expense(transactions)
 
@@ -318,6 +537,13 @@ def monthly_report(transactions):
 
 
 def filter_transactions(category, transactions):
+    """Filter transactions by category and display them
+
+    Function iterates through transactions list and checks each transaction's
+    category. If it matches the given category (case-insensitive), the
+    transaction is appended to a new list. Finally, the filtered transactions
+    are displayed using view_transactions function.
+    """
     ls = []
     for transaction in transactions:
         if transaction.category.upper() == category.upper():
@@ -326,6 +552,13 @@ def filter_transactions(category, transactions):
 
 
 def sort_transactions(transactions):
+    """Sort transactions into income and expense lists and display them
+
+    Function separates transactions into income and expense lists. It then
+    sorts the income list in descending order based on amount and the expense
+    list in ascending order based on amount. Finally, it displays both sorted
+    lists in table using view_transactions function.
+    """
     incomes, expenses = income_expense(transactions)
     print("Incomes:")
     ls_incomes = sorted(incomes, key=lambda item: item.amount, reverse=True)
@@ -336,16 +569,29 @@ def sort_transactions(transactions):
 
 
 def main():
+    """Main function to run the Expense Manager application
+
+    Function initializes the Expense Manager application. It tries to load
+    transactions from JSON first and from CSV if JSON fails or has no entry.
+    If transactions are found, it informs the user about the source file.  If
+    no transactions are found, it notifies the user. Then, it starts an
+    interactive loop that presents a menu of choices to the user, allowing
+    them to add, update, delete, view transactions, generate
+    monthly reports, filter by category, sort by amount, or exit the program.
+    It only stops if user chooses to exit.
+    """
 
     print("="*79)
     print("Expense Manager")
     transactions = fetch_json("transactions.json")
     if not transactions:
         transactions = fetch_csv("transactions.csv")
+    else:
+        print("Transactions are fetched from JSON file")
     if not transactions:
         print("There are no transactions")
     else:
-        print("Transactions are fetched")
+        print("Transactions are fetched from CSV file")
 
     while True:
 
@@ -362,21 +608,19 @@ def main():
         print("")
 
         if action == "1":
+
+            print("You can always abort by typing q")
             add_transaction(transactions)
-            save_csv(transactions, "transactions.csv")
-            save_json(transactions, "transactions.json")
 
         elif action == "2":
+            print("You can always abort by typing q")
             identifier = get_input("Enter transaction identifier: ")
             update_transaction(transactions, identifier)
-            save_csv(transactions, "transactions.csv")
-            save_json(transactions, "transactions.json")
 
         elif action == "3":
+            print("You can always abort by typing q")
             identifier = get_input("Enter transaction identifier: ")
             delete_transaction(transactions, identifier)
-            save_csv(transactions, "transactions.csv")
-            save_json(transactions, "transactions.json")
 
         elif action == "4":
             view_transactions(transactions)
@@ -385,6 +629,7 @@ def main():
             monthly_report(transactions)
 
         elif action == "6":
+            print("You can always abort by typing q")
             category = get_input("Enter transaction category: ")
             if category is None:
                 continue
