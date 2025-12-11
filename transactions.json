@@ -82,5 +82,26 @@
               "amount": -102676.0,
               "category": "Korzinka",
               "description": "Meva-cheva, pamildori-bodiring"
+       },
+       {
+              "identifier": "31b24ffe",
+              "t_date": "2025-12-11",
+              "amount": -64370.0,
+              "category": "Transport",
+              "description": "Train ticket"
+       },
+       {
+              "identifier": "3ea65601",
+              "t_date": "2025-12-11",
+              "amount": -136100.0,
+              "category": "Transport",
+              "description": "Train ticket for friend"
+       },
+       {
+              "identifier": "ccf811a3",
+              "t_date": "2025-12-11",
+              "amount": 155000.0,
+              "category": "Refund",
+              "description": "Friend paid ticket money back"
        }
 ]

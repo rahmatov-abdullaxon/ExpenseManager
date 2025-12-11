@@ -1,4 +1,22 @@
-# =============================================================================
+"""Expense Manager Application.
+
+This program is meant to help keep track of money coming in and going
+out. It provides a menu-driven command‑line interface to perform crud
+operations and data analysis on transactions.
+
+Each transaction has basic details: when it happened, how much it was
+for, what category it belongs to (like groceries, salary,
+transportation), and a short description. Program supports creating,
+updating, deleting, and viewing them in table. The program stores these
+transactions in both CSV and JSON files, lets you look at them in different
+ways, and shows summaries like monthly reports and category breakdowns.
+
+The program is built around a ``Transaction`` class, which is a way of
+keeping all the details of one financial entry together. The program
+can turn these transactions into dictionaries for saving to a JSON file, and it
+can turn them back into objects when loading them again.
+"""
+# =============================================================================)
 # =========================Expense Manager Application=========================
 # =============================================================================
 
@@ -11,7 +29,17 @@ from json import JSONDecodeError, dump, loads
 
 # ==================================Class=====================================
 class Transaction:
+    """Class to represent a financial transaction"""
     def __init__(self, identifier, t_date, amount, category, description):
+        """Initialize a Transaction object with given details
+        Args:
+            identifier (str): Unique identifier for the transaction
+            t_date (date): Date of the transaction
+            amount (float): Amount of the transaction (positive for income,
+                            negative for expense)
+            category (str): Category of the transaction
+            description (str): Description of the transaction
+        """
         # Each transaction is stored as an object with its own details
         self.identifier = identifier
         self.t_date = t_date
@@ -43,13 +71,16 @@ class Transaction:
         except Exception:
             raise
 
-    @staticmethod  # That was the only way to not write self not get an error
+    @staticmethod  # That helps function to work without self
     def from_dict(t):
         """Convert the transaction from dictionary into class object
 
         The dictionary must have all the keys: "identifier",
         "t_date", "amount", "category", and "description".
         The transaction date must be an ISO‑formatted string.
+
+        Args:
+            t (dict): Dictionary form of transaction
 
         Returns:
             Transaction: Transaction object from the dictionary form
@@ -95,6 +126,9 @@ def remove_blank(instruction):
     Ask the user to input value with the instruction given, and
     input is returned with blank space deleted from both ends.
 
+    Args:
+        instruction (str): Instruction message for user input
+
     Returns:
         str: input without whitespace
     """
@@ -111,8 +145,11 @@ def get_input(instruction):
     Typing q will halt the process and returns None,
     otherwise the input is returned
 
+    Args:
+        instruction (str): Instruction message for user input
+
     Returns:
-        str or None: Trimmed user input or None when user aborts
+        str | None: Trimmed user input or None when user aborts
     """
     # I want to prevent any TypeError, ValueError by getting valid input each
     # time so it never stores empty nothing
@@ -136,8 +173,11 @@ def get_float(instruction):
     process and returns None. Input is converted to float. If conversion
     fails, user is asked again.
 
+    Args:
+        instruction (str): Instruction message for user input
+
     Returns:
-        float or None: Converted float or None when user aborts
+        float | None: Converted float or None when user aborts
 
     Raises:
         ValueError: If the input cannot be converted
@@ -170,6 +210,9 @@ def convert_date(user_input):
     Input must be string and in YYYY-MM-DD.
     Date object is generated from that input
 
+    Args:
+        user_input (str): A date string in "YYYY-MM-DD" fashion
+
     Returns:
         date: date object generated from user input
     """
@@ -185,8 +228,11 @@ def get_date(instruction):
     before year 2000. If checks fail, user is asked again. Otherwise,
     date object is returned.
 
+    Args:
+        instruction (str): Instruction message for user input
+
     Returns:
-        date or None: date object generated from user input or
+        date | None: date object generated from user input or
         None when user aborts
 
     Raises:
@@ -219,6 +265,9 @@ def add_transaction(transactions):
     Ask the user to write each attribute. Generate new transaction object
     with all entered details and append transactions list. Typing q will
     halt the process and prevents adding anything to transactions list
+
+    Args:
+        transactions (list): List of existing Transaction objects
     """
     print("Enter details")
     instruction = ("Enter amount (positive for income, negative for expense "
@@ -260,8 +309,12 @@ def get_transaction(transactions, identifier):
     against given identifier. When found, transaction is returned. Otherwise,
     message is printed and None is returned.
 
+    Args:
+        transactions (list): List of existing Transaction objects
+        identifier (str): Unique identifier of the transaction to find
+
     Returns:
-        Transaction or None: Matching transaction, or None not found
+        Transaction | None: Matching transaction, or None not found
     """
 
     # Gets the transaction for update and delete functions
@@ -302,6 +355,10 @@ def update_transaction(transactions, identifier):
     updated. If found, user is asked to enter new details one-by-one. User
     can press Enter to leave detail as it is, type q at any point to quit.
     After all details are entered, the transaction is saved with new details.
+
+    Args:
+        transactions (list): List of existing Transaction objects
+        identifier (str): Unique identifier of the transaction to update
 
     Raises:
         ValueError: If given input cannot be set to the asked attribute
@@ -352,6 +409,10 @@ def delete_transaction(transactions, identifier):
     deleted. It uses get_transaction function to find. If found, transaction
     is removed from transactions list. Updated list is then saved to CSV and
     JSON files. If not found, it prints a message and exits.
+
+    Args:
+        transactions (list): List of existing Transaction objects
+        identifier (str): Unique identifier of the transaction to delete
     """
     transaction = get_transaction(transactions, identifier)
     if not transaction:
@@ -376,6 +437,10 @@ def view_transactions(transactions, sort=True):
     details. Function prints all transactions details in a tabular format.
     If sort is True, it sorts transactions by date in descending order. If
     sort is False, it displays transactions in their original order.
+
+    Args:
+        transactions (list): List of existing Transaction objects
+        sort (bool): Whether to sort transactions by date in descending order
     """
     if not transactions:
         print("There are no transactions")
@@ -415,6 +480,10 @@ def save_csv(transactions, filename):
     transactions list into CSV file. Each transaction is expected to have
     every detail filled correctly. If any exception occurs, it is printed.
     
+    Args:
+        transactions (list): List of existing Transaction objects
+        filename (str): Name of the CSV file to save transactions
+
     Raises:
         Exception: If any error occurs during file operations
     """
@@ -449,6 +518,10 @@ def save_json(transactions, filename):
     written and expected to have every detail filled correctly. If any
     exception occurs, it is printed.
 
+    Args:
+        transactions (list): List of existing Transaction objects
+        filename (str): Name of the JSON file to save transactions
+
     Raises:
         Exception: If any error occurs during file operations
     """
@@ -472,6 +545,9 @@ def fetch_csv(filename):
     If any row is corrupted, message is printed and row is skipped.
     If the file does not exist, message is printed and an empty list is
     returned.
+
+    Args:
+        filename (str): Name of the CSV file to fetch transactions from
 
     Returns:
         list: List of Transaction objects if file is found and read with
@@ -511,6 +587,9 @@ def fetch_json(filename):
     dictionary form and appended to transactions list. If the file is empty,
     corrupted or does not exist, message is printed and an empty list is
     returned.
+
+    Args:
+        filename (str): Name of the JSON file to fetch transactions from
 
     Returns:
         list: List of Transaction objects if file is found and read with
@@ -556,6 +635,9 @@ def income_expense(transactions):
     If amount is negative or zero, transaction is appended to expense list.
     Finally, both lists are returned.
 
+    Args:
+        transactions (list): List of existing Transaction objects
+
     Returns:
         tuple: A tuple containing two lists - income and expense
     """
@@ -581,6 +663,10 @@ def category_breakdown(transactions, total):
     message and returns. Otherwise, it prints a formatted table showing each
     category, its total amount, percentage of the total, and a visual bar
     representation.
+
+    Args:
+        transactions (list): List of existing Transaction objects
+        total (float): Total amount of all transactions
     """
     categories = set()
     for transaction in transactions:
@@ -614,6 +700,9 @@ def monthly_report(transactions):
     calculates the total income and expense for the current month and year.
     It prints the total income, expense, and net amount (income + expense).
     Additionally, it provides a category breakdown for both income and expense.
+
+    Args:
+        transactions (list): List of existing Transaction objects
     """
 
     incomes, expenses = income_expense(transactions)
@@ -648,6 +737,10 @@ def filter_category(category, transactions):
     category. If it matches the given category (case-insensitive), the
     transaction is appended to a new list. Finally, the filtered transactions
     are displayed using view_transactions function.
+
+    Args:
+        category (str): Category to filter transactions by
+        transactions (list): List of existing Transaction objects
     """
     ls = []
     for transaction in transactions:
@@ -664,6 +757,10 @@ def filter_description(description, transactions):
     description. If it includes the given description (case-insensitive), the
     transaction is appended to a new list. Finally, the filtered transactions
     are displayed using view_transactions function.
+
+    Args:
+        description (str): Description to filter transactions by
+        transactions (list): List of existing Transaction objects
     """
     ls = []
     for transaction in transactions:
@@ -680,13 +777,19 @@ def sort_transactions(transactions):
     sorts the income list in descending order based on amount and the expense
     list in ascending order based on amount. Finally, it displays both sorted
     lists in table using view_transactions function.
+
+    Args:
+        transactions (list): List of existing Transaction objects
     """
     incomes, expenses = income_expense(transactions)
     print("Incomes:")
     ls_incomes = sorted(incomes, key=lambda t: t.amount, reverse=True)
+    print(type(ls_incomes[0].amount))
+    # Higher incomes first
     view_transactions(ls_incomes, sort=False)
     print("\nExpenses:")  # \n to separate Income from Expense
     ls_expenses = sorted(expenses, key=lambda t: t.amount)
+    # Higher expenses first
     view_transactions(ls_expenses, sort=False)
 
 
