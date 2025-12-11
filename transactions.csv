@@ -1,11 +1,13 @@
-identifier,transaction_date,amount,category,description
+identifier,t_date,amount,category,description
 3f668568,2025-12-10,-16160.0,Transfer,Non
-ab1d1f9e,2025-12-09,-63327.0,Transfer,Kovob
-c329a4bf,2025-12-09,-36663.0,Transfer,Kovob
+ab1d1f9e,2025-12-09,-63327.0,Xandon,Kovob
+c329a4bf,2025-12-09,-36663.0,Xandon,Kovob
 046975ea,2025-12-08,-45120.0,Korzinka,"Sut, Tuxum"
-240819c1,2025-12-06,-102676.0,Korzinka,"Meva-cheva, pamildori-bodiring"
 af68b172,2025-12-06,-16160.0,Transfer,Non
 7990b7f8,2025-12-05,-13000.0,hilolnashr,ijtimoiy odoblar
 2c74976d,2025-12-05,800000.0,Uy,Opoqi
 164b6b00,2025-12-04,-4000.0,hilolnashr,yolg'on
 a873cd99,2025-11-25,-13200.0,Nomdor,Somsa
+4072665b,2025-12-10,-59994.0,Xandon,Jiz
+76e884c5,2025-12-11,-56661.0,Xandon,Tushonka
+ea060861,2025-12-06,-102676.0,Korzinka,"Meva-cheva, pamildori-bodiring"

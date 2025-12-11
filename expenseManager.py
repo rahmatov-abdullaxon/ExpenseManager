@@ -6,7 +6,7 @@
 from uuid import uuid4
 from datetime import date
 from csv import writer, reader
-from json import JSONDecodeError, dump, load
+from json import JSONDecodeError, dump, loads
 
 
 # ==================================Class=====================================
@@ -63,8 +63,10 @@ class Transaction:
                     category=t["category"],
                     description=t["description"]
                 )
-        except ValueError:
-            raise
+        except KeyError:
+            raise ValueError("Dictionary is missing required keys")
+        except Exception:
+            raise ValueError("Invalid data in dictionary")
 
 
 # ===========================Additional Functions=============================`
@@ -226,6 +228,27 @@ def get_transaction(transactions, identifier):
     return None
 
 
+def confirmation():
+    """Ask the user for confirmation to proceed
+
+    User is asked to confirm by entering y or n. If user enters y,
+    function returns True. If user enters n, function returns False.
+    Any other input will prompt the user again.
+
+    Returns:
+        bool: True if user confirms, False otherwise
+    """
+    while True:
+        instruction = "Action cannot be undone. Still Proceed? (Y/N): "
+        user_input = remove_blank(instruction).upper()
+        if user_input == "Y":
+            return True
+        elif user_input == "N":
+            return False
+        else:
+            print("Please enter 'Y' for yes or 'N' for no.")
+
+
 def update_transaction(transactions, identifier):
 
     """" Update details existing transaction in transactions list
@@ -249,6 +272,8 @@ def update_transaction(transactions, identifier):
         "description": (str, "Enter description: ")
     }
 
+    temp = {}
+
     for attribute, (function, instruction) in attributes.items():
         while True:
             user_input = remove_blank(instruction)
@@ -258,13 +283,20 @@ def update_transaction(transactions, identifier):
                 return
             try:
                 value = function(user_input)
-                setattr(transaction, attribute, value)
+                temp[attribute] = value
                 break
             except ValueError:
                 print("Invalid input, try again.")
-    save_csv(transactions, "transactions.csv")
-    save_json(transactions, "transactions.json")
-    print("Transaction is updated")
+    confirm = confirmation()
+    if confirm:
+        for attribute, value in temp.items():
+            setattr(transaction, attribute, value)
+        save_csv(transactions, "transactions.csv")
+        save_json(transactions, "transactions.json")
+        print("Transaction is updated")
+    else:
+        print("Update is cancelled")
+        return
 
 
 def delete_transaction(transactions, identifier):
@@ -278,10 +310,16 @@ def delete_transaction(transactions, identifier):
     transaction = get_transaction(transactions, identifier)
     if not transaction:
         return
-    transactions.remove(transaction)
-    save_csv(transactions, "transactions.csv")
-    save_json(transactions, "transactions.json")
-    print("Transaction is deleted")
+
+    confirm = confirmation()
+    if confirm:
+        transactions.remove(transaction)
+        save_csv(transactions, "transactions.csv")
+        save_json(transactions, "transactions.json")
+        print("Transaction is deleted")
+    else:
+        print("Deletion is cancelled")
+        return
 
 
 def view_transactions(transactions, sort=True):
@@ -441,8 +479,11 @@ def fetch_json(filename):
                 return []
 
             transactions = []
-            for transaction in load(jsonfile):
-                transactions.append(Transaction.from_dict(transaction))
+            for transaction in loads(file):
+                try:
+                    transactions.append(Transaction.from_dict(transaction))
+                except (ValueError, TypeError, KeyError):
+                    print("Corrupted entry in JSON file, skipping...")
             return transactions
     except FileNotFoundError:
         print("JSON file is not found")
@@ -498,7 +539,8 @@ def category_breakdown(transactions, total):
 
     print("Category breakdown")
     print("="*79)
-    for category, amount in breakdown.items():
+    sorted_breakdown = sorted(breakdown.items(), key=lambda x: x[1])
+    for category, amount in sorted_breakdown:
         percentage = 0
         if total:
             percentage = round(amount/total * 100, 2)
@@ -543,7 +585,7 @@ def monthly_report(transactions):
     print(f"Net: {income + expense}")  # expenses are saved as negative values
 
 
-def filter_transactions(category, transactions):
+def filter_category(category, transactions):
     """Filter transactions by category and display them
 
     Function iterates through transactions list and checks each transaction's
@@ -554,6 +596,21 @@ def filter_transactions(category, transactions):
     ls = []
     for transaction in transactions:
         if transaction.category.upper() == category.upper():
+            ls.append(transaction)
+    view_transactions(ls)
+
+
+def filter_description(description, transactions):
+    """Filter transactions by description and display them
+
+    Function iterates through transactions list and checks each transaction's
+    description. If it includes the given description (case-insensitive), the
+    transaction is appended to a new list. Finally, the filtered transactions
+    are displayed using view_transactions function.
+    """
+    ls = []
+    for transaction in transactions:
+        if description.upper() in transaction.description.upper():
             ls.append(transaction)
     view_transactions(ls)
 
@@ -592,14 +649,14 @@ def main():
     print("="*79)
     print("Expense Manager")
     transactions = fetch_json("transactions.json")
-    if not transactions:
-        transactions = fetch_csv("transactions.csv")
-    else:
+    if transactions:
         print("Transactions are fetched from JSON file")
-    if not transactions:
-        print("There are no transactions")
     else:
-        print("Transactions are fetched from CSV file")
+        transactions = fetch_csv("transactions.csv")
+        if transactions:
+            print("Transactions are fetched from CSV file")
+        else:
+            print("There are no transactions")
 
     while True:
 
@@ -609,25 +666,31 @@ def main():
         print("4. View transactions")
         print("5. Monthly report")
         print("6. Filter by category")
-        print("7. Sort by amount")
-        print("8. Exit")
+        print("7. Filter by description")
+        print("8. Filter by both category and description")
+        print("9. Sort by amount")
+        print("10. Exit")
 
         action = get_input("What do you want to do? Just enter the number: ")
         print("")
 
         if action == "1":
 
-            print("You can always abort by typing q")
+            print("You can always abort by typing q \n")
             add_transaction(transactions)
 
         elif action == "2":
-            print("You can always abort by typing q")
+            print("You can always abort by typing q \n")
             identifier = get_input("Enter transaction identifier: ")
+            if identifier is None:
+                continue
             update_transaction(transactions, identifier)
 
         elif action == "3":
-            print("You can always abort by typing q")
+            print("You can always abort by typing q \n")
             identifier = get_input("Enter transaction identifier: ")
+            if identifier is None:
+                continue
             delete_transaction(transactions, identifier)
 
         elif action == "4":
@@ -637,21 +700,46 @@ def main():
             monthly_report(transactions)
 
         elif action == "6":
-            print("You can always abort by typing q")
+            print("You can always abort by typing q \n")
             category = get_input("Enter transaction category: ")
             if category is None:
                 continue
-            filter_transactions(category, transactions)
+            filter_category(category, transactions)
 
         elif action == "7":
-            sort_transactions(transactions)
+            print("You can always abort by typing q \n")
+            instruction = "Write something that was in description: "
+            description = get_input(instruction)
+            if description is None:
+                continue
+            filter_description(description, transactions)
 
         elif action == "8":
+            print("You can always abort by typing q \n")
+            category = get_input("Enter transaction category: ")
+            if category is None:
+                continue
+            instruction = "Write something that was in description: "
+            description = get_input(instruction)
+            if description is None:
+                continue
+            ls = []
+
+            for transaction in transactions:
+                if (transaction.category.upper() == category.upper() and
+                        description.upper() in transaction.description.upper()
+                        ):
+                    ls.append(transaction)
+            view_transactions(ls)
+
+        elif action == "9":
+            sort_transactions(transactions)
+
+        elif action == "10" or action is None:
             save_json(transactions, "transactions.json")
             save_csv(transactions, "transactions.csv")
             print("Thank you for your time")
             break
-
         else:
             print("Invalid action")
 

@@ -1,72 +1,86 @@
 [
     {
         "identifier": "3f668568",
-        "transaction_date": "2025-12-10",
+        "t_date": "2025-12-10",
         "amount": -16160.0,
         "category": "Transfer",
         "description": "Non"
     },
     {
         "identifier": "ab1d1f9e",
-        "transaction_date": "2025-12-09",
+        "t_date": "2025-12-09",
         "amount": -63327.0,
-        "category": "Transfer",
+        "category": "Xandon",
         "description": "Kovob"
     },
     {
         "identifier": "c329a4bf",
-        "transaction_date": "2025-12-09",
+        "t_date": "2025-12-09",
         "amount": -36663.0,
-        "category": "Transfer",
+        "category": "Xandon",
         "description": "Kovob"
     },
     {
         "identifier": "046975ea",
-        "transaction_date": "2025-12-08",
+        "t_date": "2025-12-08",
         "amount": -45120.0,
         "category": "Korzinka",
         "description": "Sut, Tuxum"
     },
     {
-        "identifier": "240819c1",
-        "transaction_date": "2025-12-06",
-        "amount": -102676.0,
-        "category": "Korzinka",
-        "description": "Meva-cheva, pamildori-bodiring"
-    },
-    {
         "identifier": "af68b172",
-        "transaction_date": "2025-12-06",
+        "t_date": "2025-12-06",
         "amount": -16160.0,
         "category": "Transfer",
         "description": "Non"
     },
     {
         "identifier": "7990b7f8",
-        "transaction_date": "2025-12-05",
+        "t_date": "2025-12-05",
         "amount": -13000.0,
         "category": "hilolnashr",
         "description": "ijtimoiy odoblar"
     },
     {
         "identifier": "2c74976d",
-        "transaction_date": "2025-12-05",
+        "t_date": "2025-12-05",
         "amount": 800000.0,
         "category": "Uy",
         "description": "Opoqi"
     },
     {
         "identifier": "164b6b00",
-        "transaction_date": "2025-12-04",
+        "t_date": "2025-12-04",
         "amount": -4000.0,
         "category": "hilolnashr",
         "description": "yolg'on"
     },
     {
         "identifier": "a873cd99",
-        "transaction_date": "2025-11-25",
+        "t_date": "2025-11-25",
         "amount": -13200.0,
         "category": "Nomdor",
         "description": "Somsa"
+    },
+    {
+        "identifier": "4072665b",
+        "t_date": "2025-12-10",
+        "amount": -59994.0,
+        "category": "Xandon",
+        "description": "Jiz"
+    },
+    {
+        "identifier": "76e884c5",
+        "t_date": "2025-12-11",
+        "amount": -56661.0,
+        "category": "Xandon",
+        "description": "Tushonka"
+    },
+    {
+        "identifier": "ea060861",
+        "t_date": "2025-12-06",
+        "amount": -102676.0,
+        "category": "Korzinka",
+        "description": "Meva-cheva, pamildori-bodiring"
     }
 ]
