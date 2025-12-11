@@ -1,20 +1,19 @@
+# =============================================================================
+# =========================Expense Manager Application=========================
+# =============================================================================
+
+# ==================================Imports====================================
 from uuid import uuid4
 from datetime import date
 from csv import writer, reader
 from json import JSONDecodeError, dump, load
 
 
+# ==================================Class=====================================
 class Transaction:
-    def __init__(
-            self,
-            identifier,
-            transaction_date,
-            amount,
-            category,
-            description
-    ):
+    def __init__(self, identifier, t_date, amount, category, description):
         self.identifier = identifier
-        self.transaction_date = transaction_date
+        self.t_date = t_date
         self.amount = amount
         self.category = category
         self.description = description
@@ -34,7 +33,7 @@ class Transaction:
         try:
             return {
                 "identifier": self.identifier,
-                "transaction_date": self.transaction_date.isoformat(),
+                "t_date": self.t_date.isoformat(),
                 "amount": self.amount,
                 "category": self.category,
                 "description": self.description
@@ -47,7 +46,7 @@ class Transaction:
         """Convert the transaction from dictionary into class object
 
         The dictionary must have all the keys: "identifier",
-        "transaction_date", "amount", "category", and "description".
+        "t_date", "amount", "category", and "description".
         The transaction date must be an ISO‑formatted string.
 
         Returns:
@@ -59,7 +58,7 @@ class Transaction:
         try:
             return Transaction(
                     identifier=t["identifier"],
-                    transaction_date=date.fromisoformat(t["transaction_date"]),
+                    t_date=date.fromisoformat(t["t_date"]),
                     amount=float(t["amount"]),
                     category=t["category"],
                     description=t["description"]
@@ -68,6 +67,7 @@ class Transaction:
             raise
 
 
+# ===========================Additional Functions=============================`
 def unique_identifier():
     """Return an 8‑character hexadecimal unique identifier
 
@@ -173,6 +173,7 @@ def get_date(instruction):
             print("Enter a valid date in the format YYYY-MM-DD")
 
 
+# ======================Create, Read, Update, Delete===========================
 def add_transaction(transactions):
     """Add new transaction to transactions list
 
@@ -182,7 +183,7 @@ def add_transaction(transactions):
     """
     print("Enter details")
     attributes = {
-        "transaction_date": (get_date, "Enter date in YYYY-MM-DD: "),
+        "t_date": (get_date, "Enter date in YYYY-MM-DD: "),
         "amount": (get_float, "Enter amount: "),
         "category": (get_input, "Enter category: "),
         "description": (get_input, "Enter description: ")
@@ -197,7 +198,7 @@ def add_transaction(transactions):
 
     transaction = Transaction(
         unique_identifier(),
-        parameters["transaction_date"],
+        parameters["t_date"],
         parameters["amount"],
         parameters["category"],
         parameters["description"]
@@ -242,7 +243,7 @@ def update_transaction(transactions, identifier):
     print("Press Enter to leave detail as it is")
 
     attributes = {
-        "transaction_date": (convert_date, "Enter date in YYYY-MM-DD: "),
+        "t_date": (convert_date, "Enter date in YYYY-MM-DD: "),
         "amount": (float, "Enter amount: "),
         "category": (str, "Enter category: "),
         "description": (str, "Enter description: ")
@@ -271,8 +272,8 @@ def delete_transaction(transactions, identifier):
 
     Function asks the user to enter identifier of the transaction to be
     deleted. It uses get_transaction function to find. If found, transaction
-    is removed from transactions list. Updated list is then saved to CSV and JSON files.
-    If not found, it prints a message and exits.
+    is removed from transactions list. Updated list is then saved to CSV and
+    JSON files. If not found, it prints a message and exits.
     """
     transaction = get_transaction(transactions, identifier)
     if not transaction:
@@ -306,19 +307,20 @@ def view_transactions(transactions, sort=True):
 
     if sort:
         ordered = sorted(
-            transactions, key=lambda item: item.transaction_date, reverse=True)
+            transactions, key=lambda t: t.t_date, reverse=True)
     else:
         ordered = transactions
     for transaction in ordered:
         print(
             f"{transaction.identifier:12} | "
-            f"{transaction.transaction_date.isoformat():12} | "
+            f"{transaction.t_date.isoformat():12} | "
             f"{transaction.amount:12} | "
             f"{transaction.category:12} | "
             f"{transaction.description}"
         )
 
 
+# ==============================Files=============================================
 def save_csv(transactions, filename):
     """Save transactions list into CSV file
     
@@ -335,7 +337,7 @@ def save_csv(transactions, filename):
             pen = writer(csvfile)
             pen.writerow((
                 "identifier",
-                "transaction_date",
+                "t_date",
                 "amount",
                 "category",
                 "description"
@@ -343,7 +345,7 @@ def save_csv(transactions, filename):
             for transaction in transactions:
                 pen.writerow([
                     transaction.identifier,
-                    transaction.transaction_date.isoformat(),
+                    transaction.t_date.isoformat(),
                     transaction.amount,
                     transaction.category,
                     transaction.description
@@ -381,6 +383,7 @@ def fetch_csv(filename):
     Function opens CSV file in read mode and reads all transactions
     one-by-one. First line is skipped as it is header row. Each transaction
     is converted to Transaction object and appended to transactions list.
+    If any row is corrupted, message is printed and row is skipped.
     If the file does not exist, message is printed and an empty list is
     returned.
 
@@ -396,13 +399,16 @@ def fetch_csv(filename):
             next(line, None)
             transactions = []
             for row in line:
-                transactions.append(Transaction(
-                    row[0],
-                    date.fromisoformat(row[1]),
-                    float(row[2]),
-                    row[3],
-                    row[4]
-                ))
+                try:
+                    transactions.append(Transaction(
+                        row[0],
+                        date.fromisoformat(row[1]),
+                        float(row[2]),
+                        row[3],
+                        row[4]
+                    ))
+                except (ValueError, IndexError, TypeError):
+                    print("Corrupted row in CSV file, skipping...")
             return transactions
     except FileNotFoundError:
         print("File is not found")
@@ -446,6 +452,7 @@ def fetch_json(filename):
         return []
 
 
+# ===============================Features======================================
 def income_expense(transactions):
     """Separate transactions into income and expense lists
 
@@ -518,14 +525,14 @@ def monthly_report(transactions):
 
     for transaction in incomes:
         if (
-                transaction.transaction_date.month == date.today().month and
-                transaction.transaction_date.year == date.today().year
+                transaction.t_date.month == date.today().month and
+                transaction.t_date.year == date.today().year
         ):
             income += transaction.amount
     for transaction in expenses:
         if (
-                transaction.transaction_date.month == date.today().month and
-                transaction.transaction_date.year == date.today().year
+                transaction.t_date.month == date.today().month and
+                transaction.t_date.year == date.today().year
         ):
             expense += transaction.amount
 
@@ -533,7 +540,7 @@ def monthly_report(transactions):
     category_breakdown(incomes, income)
     print(f"Expense: {expense}")
     category_breakdown(expenses, expense)
-    print(f"Net: {income + expense}")
+    print(f"Net: {income + expense}")  # expenses are saved as negative values
 
 
 def filter_transactions(category, transactions):
@@ -561,13 +568,14 @@ def sort_transactions(transactions):
     """
     incomes, expenses = income_expense(transactions)
     print("Incomes:")
-    ls_incomes = sorted(incomes, key=lambda item: item.amount, reverse=True)
+    ls_incomes = sorted(incomes, key=lambda t: t.amount, reverse=True)
     view_transactions(ls_incomes, sort=False)
     print("\nExpenses:")
-    ls_expenses = sorted(expenses, key=lambda item: item.amount)
+    ls_expenses = sorted(expenses, key=lambda t: t.amount)
     view_transactions(ls_expenses, sort=False)
 
 
+# =================================Main========================================
 def main():
     """Main function to run the Expense Manager application
 
@@ -639,6 +647,8 @@ def main():
             sort_transactions(transactions)
 
         elif action == "8":
+            save_json(transactions, "transactions.json")
+            save_csv(transactions, "transactions.csv")
             print("Thank you for your time")
             break
 
