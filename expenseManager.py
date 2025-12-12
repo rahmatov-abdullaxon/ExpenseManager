@@ -23,7 +23,7 @@ can turn them back into objects when loading them again.
 # ==================================Imports====================================
 from uuid import uuid4
 from datetime import date
-from csv import writer, reader
+from csv import writer, reader, Error
 from json import JSONDecodeError, dump, loads
 
 
@@ -51,13 +51,11 @@ class Transaction:
         """Convert the transaction from class object into a dictionary
 
         Converted dictionary will have the transaction's identifier,
-        ISO‑formatted transaction date, amount, category, description
+        ISO‑formatted transaction date, amount, category, description.
+        If any attribute is missing or invalid, an error message is printed.
 
         Returns:
             dict: Dictionary form of transaction object
-
-        Raises:
-            Exception: If the transaction cannot be converted
         """
         # I want to use it when saving to JSON file
         try:
@@ -68,8 +66,8 @@ class Transaction:
                 "category": self.category,
                 "description": self.description
             }
-        except Exception:
-            raise
+        except (AttributeError, TypeError, ValueError):
+            print("Failed to convert transaction to dictionary")
 
     @staticmethod  # That helps function to work without self
     def from_dict(t):
@@ -86,7 +84,8 @@ class Transaction:
             Transaction: Transaction object from the dictionary form
 
         Raises:
-            ValueError: If the dictionary cannot be converted
+            ValueError: If the dictionary is missing required keys or has
+                        invalid data
         """
         # I want to use it when fetching from JSON file
         try:
@@ -125,6 +124,7 @@ def remove_blank(instruction):
 
     Ask the user to input value with the instruction given, and
     input is returned with blank space deleted from both ends.
+    If user types EOF or interrupts, function returns "q".
 
     Args:
         instruction (str): Instruction message for user input
@@ -134,7 +134,10 @@ def remove_blank(instruction):
     """
 
     # I want to avoid whitespace confusion when getting input
-    return input(instruction).strip()
+    try:
+        return input(instruction).strip()
+    except (EOFError, KeyboardInterrupt):
+        return "q"  # I treat it like typing q to stop
 
 
 def get_input(instruction):
@@ -178,12 +181,9 @@ def get_float(instruction):
 
     Returns:
         float | None: Converted float or None when user aborts
-
-    Raises:
-        ValueError: If the input cannot be converted
     """
     banned = {"inf", "-inf", "+inf",
-              "infinity", "-infinity", "+infinity"
+              "infinity", "-infinity", "+infinity",
               "nan", "-nan", "+nan"}
     # Stops any funky business with special float values shenanigans
 
@@ -234,9 +234,6 @@ def get_date(instruction):
     Returns:
         date | None: date object generated from user input or
         None when user aborts
-
-    Raises:
-        ValueError: If convert_date cannot operate successfully
     """
     while True:
         user_input = get_input(instruction)
@@ -359,9 +356,6 @@ def update_transaction(transactions, identifier):
     Args:
         transactions (list): List of existing Transaction objects
         identifier (str): Unique identifier of the transaction to update
-
-    Raises:
-        ValueError: If given input cannot be set to the asked attribute
     """
     transaction = get_transaction(transactions, identifier)
     if not transaction:
@@ -478,14 +472,12 @@ def save_csv(transactions, filename):
     Function opens ️CSV file in write mode so deletes the stored data. Then
     first writes the header row, and after that writes all transactions in
     transactions list into CSV file. Each transaction is expected to have
-    every detail filled correctly. If any exception occurs, it is printed.
+    every detail filled correctly. If file cannot be written, file path is a
+    directory or csv specific error occurs, message is printed.
     
     Args:
         transactions (list): List of existing Transaction objects
         filename (str): Name of the CSV file to save transactions
-
-    Raises:
-        Exception: If any error occurs during file operations
     """
     try:
         with open(filename, "w", newline="", encoding="utf-8") as csvfile:
@@ -505,8 +497,12 @@ def save_csv(transactions, filename):
                     transaction.category,
                     transaction.description
                 ])
-    except Exception as e:
-        print(e)
+    except PermissionError:
+        print("Permission denied: Unable to write to the CSV file.")
+    except IsADirectoryError:
+        print("Invalid file path: Expected a file but found a directory.")
+    except Error:
+        print("An unexpected error occurred while writing to the CSV file.")
 
 
 def save_json(transactions, filename):
@@ -515,15 +511,12 @@ def save_json(transactions, filename):
     Function opens JSON file in write mode so deletes the stored data. Then
     writes all transactions in transactions list into JSON file as list of
     dictionaries. Each transaction is converted to a dictionary before being
-    written and expected to have every detail filled correctly. If any
-    exception occurs, it is printed.
+    written and expected to have every detail filled correctly. If file cannot
+    be written or file path is a directory message is printed.
 
     Args:
         transactions (list): List of existing Transaction objects
         filename (str): Name of the JSON file to save transactions
-
-    Raises:
-        Exception: If any error occurs during file operations
     """
     try:
         with open(filename, "w", encoding="utf-8") as jsonfile:
@@ -532,8 +525,10 @@ def save_json(transactions, filename):
                 jsonfile,
                 indent=7  # pure choice of taste
             )
-    except Exception as e:
-        print(e)
+    except PermissionError:
+        print("Permission denied: Unable to write to the JSON file.")
+    except IsADirectoryError:
+        print("Invalid file path: Expected a file but found a directory.")
 
 
 def fetch_csv(filename):
@@ -543,8 +538,8 @@ def fetch_csv(filename):
     one-by-one. First line is skipped as it is header row. Each transaction
     is converted to Transaction object and appended to transactions list.
     If any row is corrupted, message is printed and row is skipped.
-    If the file does not exist, message is printed and an empty list is
-    returned.
+    If the file does not exist, file cannot be read, file path is a
+    directory, message is printed and an empty list is returned.
 
     Args:
         filename (str): Name of the CSV file to fetch transactions from
@@ -552,9 +547,7 @@ def fetch_csv(filename):
     Returns:
         list: List of Transaction objects if file is found and read with
         success, otherwise empty list
-
-    Raises:
-        FileNotFoundError: If the CSV file is not found"""
+    """
     try:
         with open(filename, "r", encoding="utf-8") as csvfile:
             line = reader(csvfile)
@@ -577,6 +570,12 @@ def fetch_csv(filename):
     except FileNotFoundError:
         print("File is not found")
         return []
+    except PermissionError:
+        print("Permission denied: Unable to read the CSV file.")
+        return []
+    except IsADirectoryError:
+        print("Invalid file path: Expected a file but found a directory.")
+        return []
 
 
 def fetch_json(filename):
@@ -585,7 +584,8 @@ def fetch_json(filename):
     Function opens JSON file in read mode and reads all transactions
     one-by-one. Each transaction is converted to Transaction object using its
     dictionary form and appended to transactions list. If the file is empty,
-    corrupted or does not exist, message is printed and an empty list is
+    corrupted or does not exist, file path is directory, it does not
+    have read access, message is printed and an empty list is
     returned.
 
     Args:
@@ -594,10 +594,6 @@ def fetch_json(filename):
     Returns:
         list: List of Transaction objects if file is found and read with
         success, otherwise empty list
-
-    Raises:
-        FileNotFoundError: If the JSON file is not found
-        JSONDecodeError: If the JSON file is corrupted
     """
 
     try:
@@ -618,6 +614,12 @@ def fetch_json(filename):
             return transactions
     except FileNotFoundError:
         print("JSON file is not found")
+        return []
+    except PermissionError:
+        print("Permission denied: Unable to read the JSON file.")
+        return []
+    except IsADirectoryError:
+        print("Invalid file path: Expected a file but found a directory.")
         return []
     except JSONDecodeError:
         print("JSON file is corrupted")
@@ -784,7 +786,6 @@ def sort_transactions(transactions):
     incomes, expenses = income_expense(transactions)
     print("Incomes:")
     ls_incomes = sorted(incomes, key=lambda t: t.amount, reverse=True)
-    print(type(ls_incomes[0].amount))
     # Higher incomes first
     view_transactions(ls_incomes, sort=False)
     print("\nExpenses:")  # \n to separate Income from Expense
