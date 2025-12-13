@@ -362,38 +362,92 @@ def update_transaction(transactions, identifier):
         return
     print("Press Enter to leave detail as it is")
 
-    attributes = {
-        "t_date": (convert_date, "Enter date in YYYY-MM-DD: "),
-        "amount": (float, "Enter amount: "),
-        "category": (str, "Enter category: "),
-        "description": (str, "Enter description: ")
+    banned = {
+        "inf", "-inf", "+inf",
+        "infinity", "-infinity", "+infinity",
+        "nan", "-nan", "+nan"
     }
 
-    temp = {}  # Temporary storage for new values before confirmation
+    temp = {}  # Temporary storage for new values until confirmed
 
-    for attribute, (function, instruction) in attributes.items():
-        while True:
-            user_input = remove_blank(instruction)
-            if not user_input:
-                break
-            if user_input == "q":
-                return
-            try:
-                value = function(user_input)
-                temp[attribute] = value
-                break
-            except ValueError:
-                print("Invalid input, try again.")
-    confirm = confirmation()
-    if confirm:
-        for attribute, value in temp.items():
-            setattr(transaction, attribute, value)
-        save_csv(transactions, "transactions.csv")
-        save_json(transactions, "transactions.json")
-        print("Transaction is updated")
-    else:
+    # I could not find a way to use my own get_input, get_date, get_float
+    # in a bug-free way, I also could not find way to use loop without bugs,
+    # so I had to resort to the most basic approach possible
+    while True:
+        user_input = remove_blank("Enter date in YYYY-MM-DD: ")
+
+        if user_input == "":
+            break
+        if user_input == "q":
+            print("Abort")
+            return
+
+        try:
+            new_date = date.fromisoformat(user_input)
+            if new_date > date.today():
+                print("Date cannot be in the future")
+                continue
+            if new_date < date(2000, 1, 1):
+                print("Date cannot be before year 2000")
+                continue
+
+            temp["t_date"] = new_date
+            break
+
+        except ValueError:
+            print("Enter a valid date in YYYY-MM-DD format")
+    while True:
+        user_input = remove_blank("Enter amount: ")
+
+        if user_input == "":
+            break
+        if user_input == "q":
+            print("Abort")
+            return
+
+        if user_input.lower() in banned:
+            print("Nice try, but that's not a number")
+            continue
+
+        try:
+            temp["amount"] = float(user_input)
+            break
+        except ValueError:
+            print("Enter a valid number")
+    while True:
+        user_input = remove_blank("Enter category: ")
+
+        if user_input == "":
+            break
+        if user_input == "q":
+            print("Abort")
+            return
+
+        temp["category"] = user_input
+        break
+    while True:
+        user_input = remove_blank("Enter description: ")
+
+        if user_input == "":
+            break
+        if user_input == "q":
+            print("Abort")
+            return
+
+        temp["description"] = user_input
+        break
+
+        # ---- CONFIRM ----
+    if not confirmation():
         print("Update is cancelled")
         return
+
+    for attr, value in temp.items():
+        setattr(transaction, attr, value)
+
+    save_csv(transactions, "transactions.csv")
+    save_json(transactions, "transactions.json")
+    print("Transaction is updated")
 
 
 def delete_transaction(transactions, identifier):
